@@ -6,15 +6,8 @@ import { MemoryRouter, Routes, Route } from "react-router-dom";
 vi.mock("@/contexts/AuthContext", () => ({
   useAuth: () => ({ user: { id: "u1", email: "tester@example.com", user_metadata: { full_name: "Tester" } }, signOut: vi.fn() }),
 }));
-vi.mock("@/hooks/useAutoSmsSync", () => ({ useAutoSmsSync: () => {} }));
-vi.mock("@/hooks/useBillReminderSync", () => ({ useBillReminderSync: () => {} }));
-vi.mock("@/components/OfflineSyncBadge", () => ({ default: () => null }));
-vi.mock("@/components/SyncIssuesDialog", () => ({ default: () => null }));
-vi.mock("@/components/SmsPermissionBanner", () => ({ default: () => null }));
 vi.mock("@/components/CommandPalette", () => ({ default: () => null }));
 vi.mock("@/components/AddTransactionDrawer", () => ({ default: () => null }));
-vi.mock("@/components/voice/VoiceTransactionModal", () => ({ default: () => null }));
-vi.mock("@/components/SignOutConfirmDialog", () => ({ default: () => null }));
 
 import AppLayout from "@/components/AppLayout";
 

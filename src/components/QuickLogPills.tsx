@@ -10,7 +10,7 @@ import { Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle } from "
 import { defaultQuickWallet, loadPresets, QuickPreset, savePresets } from "@/lib/quickLog";
 import { mapSupabaseError } from "@/lib/supabaseErrors";
 
-/** P2-04: 1-tap micro-expense logging (works offline via the outbox). */
+/** P2-04: 1-tap micro-expense logging. */
 export default function QuickLogPills() {
   const { data: wallets } = useWallets();
   const createTx = useCreateTransaction();

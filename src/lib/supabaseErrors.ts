@@ -51,6 +51,13 @@ export function mapSupabaseError(error: unknown): string {
     return "An account with this email already exists. Try logging in.";
   }
 
+  if (
+    errCode === "over_email_send_rate_limit" ||
+    lower.includes("only request this after")
+  ) {
+    return msg || "Please wait a moment before requesting another verification code.";
+  }
+
   if (lower.includes("failed to fetch") || lower.includes("networkerror")) {
     return "Network error. Check your connection and try again.";
   }

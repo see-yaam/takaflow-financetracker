@@ -13,7 +13,6 @@ import {
 } from "@/components/ui/input-otp";
 import { toast } from "sonner";
 import { mapSupabaseError, throwIfSupabaseError } from "@/lib/supabaseErrors";
-import SignOutConfirmDialog from "@/components/SignOutConfirmDialog";
 import SettingsDangerZone from "@/components/settings/SettingsDangerZone";
 import ProfilePhotoCropperModal from "@/components/ProfilePhotoCropperModal";
 import {
@@ -68,7 +67,6 @@ export default function ProfilePage() {
   const [resetOpen, setResetOpen] = useState(false);
   const [resetConfirm, setResetConfirm] = useState("");
   const [resetting, setResetting] = useState(false);
-  const [signOutOpen, setSignOutOpen] = useState(false);
 
   const avatarUrl = user?.user_metadata?.avatar_url;
   const fullName = user?.user_metadata?.full_name;
@@ -373,9 +371,7 @@ export default function ProfilePage() {
       }
 
       queryClient.clear();
-      // The data was just deleted on purpose: drop this user's queued offline changes too,
-      // otherwise they would re-create deleted rows on the next sync.
-      await signOut({ discardOfflineChanges: true });
+      await signOut();
 
       toast.success("Account reset successfully. Starting fresh!");
       setResetOpen(false);
@@ -825,7 +821,10 @@ export default function ProfilePage() {
           <p className="text-xs text-muted-foreground">Currently signed in as {user?.email}</p>
         </div>
         <Button
-          onClick={() => setSignOutOpen(true)}
+          onClick={async () => {
+            await signOut();
+            window.location.href = "/login";
+          }}
           variant="outline"
           size="sm"
           className="border-border text-foreground hover:bg-destructive/10 hover:text-destructive text-xs"
@@ -845,8 +844,6 @@ export default function ProfilePage() {
         resetting={resetting}
         onReset={handleResetAccount}
       />
-
-      <SignOutConfirmDialog open={signOutOpen} onOpenChange={setSignOutOpen} onConfirm={signOut} />
 
       <ProfilePhotoCropperModal
         open={cropperOpen}

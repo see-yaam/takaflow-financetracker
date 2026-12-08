@@ -1,10 +1,1 @@
 project_id = "rnzofkinmetxedimdbdv"
-
-[functions.ai-insights]
-verify_jwt = true
-
-[functions.ai-parse-voice]
-verify_jwt = true
-
-[functions.scan-receipt]
-verify_jwt = true

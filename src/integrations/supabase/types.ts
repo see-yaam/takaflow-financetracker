@@ -447,6 +447,10 @@ export type Database = {
         Args: { p_amount: number; p_date?: string; p_debt: string; p_note?: string; p_wallet: string }
         Returns: undefined
       }
+      check_email_registered: {
+        Args: { target_email: string }
+        Returns: boolean
+      }
       contribute_savings_goal: {
         Args: { p_amount: number; p_date?: string; p_goal: string; p_wallet?: string }
         Returns: Json

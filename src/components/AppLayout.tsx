@@ -1,15 +1,8 @@
 import { Outlet, useLocation, Link } from "react-router-dom";
-import { LayoutDashboard, Calendar, BarChart3, Wallet, LogOut, Target, Handshake, Mic, List, Moon, Search, LayoutGrid, ChevronRight } from "lucide-react";
+import { LayoutDashboard, Calendar, BarChart3, Wallet, LogOut, Target, Handshake, List, Moon, Search, LayoutGrid, ChevronRight } from "lucide-react";
 import { useAuth } from "@/contexts/AuthContext";
 import { cn } from "@/lib/utils";
 import { useState } from "react";
-import SignOutConfirmDialog from "@/components/SignOutConfirmDialog";
-import VoiceTransactionModal from "@/components/voice/VoiceTransactionModal";
-import { useAutoSmsSync } from "@/hooks/useAutoSmsSync";
-import { useBillReminderSync } from "@/hooks/useBillReminderSync";
-import OfflineSyncBadge from "@/components/OfflineSyncBadge";
-import SyncIssuesDialog from "@/components/SyncIssuesDialog";
-import SmsPermissionBanner from "@/components/SmsPermissionBanner";
 import CommandPalette from "@/components/CommandPalette";
 import AddTransactionDrawer from "@/components/AddTransactionDrawer";
 import { Sheet, SheetContent, SheetDescription, SheetHeader, SheetTitle } from "@/components/ui/sheet";
@@ -43,16 +36,14 @@ const mobileMoreItems = [
 export default function AppLayout() {
   const { pathname } = useLocation();
   const { user, signOut } = useAuth();
-  const [signOutOpen, setSignOutOpen] = useState(false);
-  const [voiceOpen, setVoiceOpen] = useState(false);
   const [paletteDrawer, setPaletteDrawer] = useState<null | "income" | "expense">(null);
   const [moreOpen, setMoreOpen] = useState(false);
   const moreActive = mobileMoreItems.some((item) => pathname.startsWith(item.to));
 
-  // Background SMS Sync for Mobile Native Environment
-  useAutoSmsSync();
-  // Native bill reminders 48 h before recurring expenses
-  useBillReminderSync();
+  const handleSignOut = async () => {
+    await signOut();
+    window.location.href = "/login";
+  };
 
   return (
     <div className="flex flex-col md:flex-row min-h-screen bg-background">
@@ -71,7 +62,6 @@ export default function AppLayout() {
         </Link>
 
         <div className="flex items-center gap-1 min-[400px]:gap-2 shrink-0">
-          <OfflineSyncBadge compact />
           <button
             type="button"
             aria-label="Open command palette"
@@ -108,7 +98,7 @@ export default function AppLayout() {
 
           <button
             type="button"
-            onClick={() => setSignOutOpen(true)}
+            onClick={handleSignOut}
             className="p-1.5 min-[400px]:p-2 rounded-xl text-muted-foreground hover:text-destructive hover:bg-destructive/10 transition-colors"
             title="Sign Out"
             aria-label="Sign Out"
@@ -129,10 +119,7 @@ export default function AppLayout() {
               </span>
               TakaFlow
             </h1>
-            <div className="flex items-center justify-between mt-1">
-              <p className="text-xs text-muted-foreground">Finance Tracker Vault</p>
-              <OfflineSyncBadge />
-            </div>
+            <p className="text-xs text-muted-foreground mt-1">Finance Tracker Vault</p>
           </Link>
           <nav className="space-y-1">
             {navItems.map((item) => (
@@ -187,7 +174,7 @@ export default function AppLayout() {
           )}
 
           <button
-            onClick={() => setSignOutOpen(true)}
+            onClick={handleSignOut}
             className="flex items-center gap-3 px-3 py-2.5 rounded-lg text-sm text-muted-foreground hover:text-destructive hover:bg-destructive/10 transition-colors w-full"
           >
             <LogOut className="h-4 w-4" />
@@ -199,7 +186,6 @@ export default function AppLayout() {
       {/* Main content */}
       <main className="flex-1 flex flex-col min-h-screen pb-32 md:pb-8 min-w-0 max-w-full overflow-x-clip">
         <div className="flex-1 p-3.5 sm:p-4 md:p-8 max-w-6xl w-full min-w-0 mx-auto">
-          <SmsPermissionBanner />
           <Outlet />
         </div>
       </main>
@@ -275,37 +261,11 @@ export default function AppLayout() {
         </SheetContent>
       </Sheet>
 
-      {/* Floating Voice Assistant Button */}
-      <button
-        type="button"
-        onClick={() => setVoiceOpen(true)}
-        className="fixed bottom-[calc(5rem+env(safe-area-inset-bottom))] right-4 md:bottom-8 md:right-8 z-40 h-13 w-13 rounded-full bg-gradient-to-tr from-primary to-emerald-500 text-primary-foreground shadow-xl shadow-primary/25 flex items-center justify-center hover:scale-105 active:scale-95 transition-all p-3 border-2 border-background/80 group"
-        title="Voice Assistant"
-        aria-label="Voice Assistant"
-      >
-        <Mic className="h-6 w-6 group-hover:scale-110 transition-transform" />
-      </button>
-
-      <VoiceTransactionModal
-        open={voiceOpen}
-        onOpenChange={setVoiceOpen}
-      />
-
-      <SignOutConfirmDialog
-        open={signOutOpen}
-        onOpenChange={setSignOutOpen}
-        onConfirm={signOut}
-      />
-
-      {/* One app-wide instance; both sync badges open it via openSyncIssues() */}
-      <SyncIssuesDialog />
-
       {/* Ctrl/Cmd+K command palette (and its own add-transaction drawer) */}
       <CommandPalette
         actions={{
           addIncome: () => setPaletteDrawer("income"),
           addExpense: () => setPaletteDrawer("expense"),
-          openVoice: () => setVoiceOpen(true),
         }}
       />
       <AddTransactionDrawer

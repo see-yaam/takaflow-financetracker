@@ -1,5 +1,6 @@
-<!-- release-notes-for: 1.1.10 -->
+<!-- release-notes-for: 1.2.0 -->
 <!-- One "- **Title**: description" line per change. The in-app updater shows each as a card. Update the marker above to the new versionName in every release PR. -->
-- **💰 No more false ৳0.00**: If your balances can't be loaded, TakaFlow shows your last saved balances, or says it can't load them, instead of showing zero.
-- **👛 Add spending to a brand-new wallet**: Transactions for a wallet that hasn't synced yet are saved and sent right after the wallet, with no error.
-- **🔄 Sync now means now**: Tapping the sync badge restarts the retry timer, so you don't wait minutes for the next try.
+- **✨ Simpler, steadier TakaFlow**: Removed offline sync, SMS reading, voice input, receipt scanning and AI insights. Same screens and features otherwise, with far less that can go wrong.
+- **🔐 6-Digit OTP Auth**: Added 6-digit email OTP verification for account creation (with an existing-account prompt) and OTP-based password resets.
+- **☁️ Saved straight to the cloud**: Every change now goes directly to your account, so you need an internet connection to add or edit entries.
+- **🔒 Fewer permissions**: TakaFlow no longer asks to read your SMS or use your microphone.

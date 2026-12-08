@@ -2,18 +2,12 @@ import { createContext, useContext, useEffect, useState, ReactNode } from "react
 import { User, Session } from "@supabase/supabase-js";
 import { useQueryClient } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
-import { clearOfflineCache, discardOwnerOutbox, setOutboxOwner, useOutboxAutoSync } from "@/lib/offlineSync";
-
-export interface SignOutOptions {
-  /** Permanently delete this user's unsynced offline changes. Only for an explicit user choice. */
-  discardOfflineChanges?: boolean;
-}
 
 interface AuthContextType {
   user: User | null;
   session: Session | null;
   loading: boolean;
-  signOut: (opts?: SignOutOptions) => Promise<void>;
+  signOut: () => Promise<void>;
 }
 
 const AuthContext = createContext<AuthContextType>({
@@ -25,21 +19,11 @@ const AuthContext = createContext<AuthContextType>({
 
 export const useAuth = () => useContext(AuthContext);
 
-// localStorage keys that must survive a normal sign-out: the owner-scoped offline
-// outbox and the SMS ingest bookkeeping. Everything else is session/cache data.
-export function isPreservedOnSignOut(key: string): boolean {
-  return key === "TAKAPERSIST_OUTBOX_V1" || key.startsWith("TAKAPERSIST_SMS_");
-}
-
 export function AuthProvider({ children }: { children: ReactNode }) {
   const queryClient = useQueryClient();
   const [user, setUser] = useState<User | null>(null);
   const [session, setSession] = useState<Session | null>(null);
   const [loading, setLoading] = useState(true);
-
-  // Single owner of every automatic outbox sync trigger. Replays this user's
-  // queued changes as soon as they are signed in (any route, incl. /onboarding).
-  useOutboxAutoSync(queryClient, user?.id);
 
   useEffect(() => {
     let mounted = true;
@@ -55,12 +39,9 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       (event, session) => {
         if (!mounted) return;
         if (event === "SIGNED_OUT") {
-          setOutboxOwner(null);
           setSession(null);
           setUser(null);
         } else {
-          // Set the outbox owner before React state so nothing reads the queue as the wrong user.
-          setOutboxOwner(session?.user?.id ?? null);
           setSession(session);
           setUser(session?.user ?? null);
         }
@@ -80,7 +61,6 @@ export function AuthProvider({ children }: { children: ReactNode }) {
           setSession(null);
           setUser(null);
         } else {
-          setOutboxOwner(session?.user?.id ?? null);
           setSession(session);
           setUser(session?.user ?? null);
         }
@@ -107,22 +87,15 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   }, []);
 
 
-  const signOut = async (opts: SignOutOptions = {}) => {
+  const signOut = async () => {
     try {
-      // Unsynced offline changes are kept (owner-scoped) unless the user explicitly
-      // discards them; they sync the next time this user signs in on this device.
-      if (opts.discardOfflineChanges && user?.id) {
-        discardOwnerOutbox(user.id);
-      }
-      clearOfflineCache();
-      setOutboxOwner(null);
       queryClient.clear();
 
       // 1. Immediately reset React state so ProtectedRoute redirects right away
       setUser(null);
       setSession(null);
 
-      // 2. Purge Supabase auth tokens and cached data from localStorage (never the outbox)
+      // 2. Purge Supabase auth tokens and cached app data from localStorage
       if (typeof window !== "undefined") {
         try {
           const keysToRemove: string[] = [];
@@ -133,8 +106,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
               (key.startsWith("sb-") ||
                 key.includes("supabase") ||
                 key.startsWith("TAKAPERSIST_") ||
-                key.startsWith("takaflow_")) &&
-              !isPreservedOnSignOut(key)
+                key.startsWith("takaflow_"))
             ) {
               keysToRemove.push(key);
             }
