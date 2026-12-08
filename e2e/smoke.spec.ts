@@ -38,23 +38,9 @@ test.describe("authenticated", () => {
     await expect(page.getByText(/Reversed: 1/)).toBeVisible({ timeout: 20_000 });
   });
 
-  test("offline expense is queued, then syncs when back online", async ({ page, context }) => {
-    const note = stamp("offline");
-    await page.goto("/dashboard");
-    await context.setOffline(true);
-    await page.getByRole("button", { name: /expense/i }).first().click();
-    await page.getByPlaceholder("0.00").fill("7");
-    await page.getByPlaceholder(/details|merchant/i).fill(note);
-    await page.getByRole("button", { name: /commit|save|add/i }).last().click();
-    await expect(page.getByText(/1 pending/).first()).toBeVisible({ timeout: 20_000 });
-    await context.setOffline(false);
-    await expect(page.getByText(/1 pending/)).toHaveCount(0, { timeout: 45_000 });
-  });
-
   test("log out", async ({ page }) => {
     await page.goto("/profile");
     await page.getByRole("button", { name: /sign out|log out/i }).first().click();
-    await page.getByRole("button", { name: /^sign out$/i }).last().click();
     await expect(page).toHaveURL(/\/login/, { timeout: 20_000 });
   });
 });

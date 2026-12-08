@@ -21,8 +21,7 @@ import { ArrowDownRight, ArrowUpRight } from "lucide-react";
 import CategoryPicker from "@/components/CategoryPicker";
 import InsufficientBalanceModal, { AttemptedExpense } from "@/components/InsufficientBalanceModal";
 import { cn } from "@/lib/utils";
-import { CASH_OUT_RATES, computeCashOutFee, isMfsWallet, smsToDraft } from "@/lib/mfs";
-import { scanReceipt } from "@/lib/receiptScan";
+import { CASH_OUT_RATES, computeCashOutFee, isMfsWallet } from "@/lib/mfs";
 
 interface Props {
   open: boolean;
@@ -43,11 +42,6 @@ export default function AddTransactionDrawer({ open, onOpenChange, defaultType =
   const [note, setNote] = useState("");
   const [date, setDate] = useState(defaultDate || format(new Date(), "yyyy-MM-dd"));
   const [recurring, setRecurring] = useState(false);
-  // P2-02: paste an SMS to prefill the form
-  const [pasteOpen, setPasteOpen] = useState(false);
-  const [pasteText, setPasteText] = useState("");
-  const [pasteError, setPasteError] = useState("");
-  const [scanning, setScanning] = useState(false);
   // P2-04: optional MFS cash-out fee, recorded as its own expense
   const [includeFee, setIncludeFee] = useState(false);
   const [feeRate, setFeeRate] = useState<string>(String(CASH_OUT_RATES[1]));
@@ -77,9 +71,6 @@ export default function AddTransactionDrawer({ open, onOpenChange, defaultType =
       setNote("");
       setDate(defaultDate || format(new Date(), "yyyy-MM-dd"));
       setRecurring(false);
-      setPasteOpen(false);
-      setPasteText("");
-      setPasteError("");
       setIncludeFee(false);
       setQuickAddWalletOpen(false);
       setQuickWalletName("");
@@ -89,44 +80,6 @@ export default function AddTransactionDrawer({ open, onOpenChange, defaultType =
   const selectedWallet = wallets?.find((w) => w.id === walletId);
   const feeApplies = includeFee && type === "expense" && isMfsWallet(selectedWallet?.name);
   const cashOutFee = feeApplies ? computeCashOutFee(parseFloat(amount), Number(feeRate)) : 0;
-
-  const applyPastedSms = () => {
-    const draft = smsToDraft(pasteText, wallets || []);
-    if (!draft) {
-      setPasteError("Couldn't read a transaction from that SMS. Check the text and try again.");
-      return;
-    }
-    setType(draft.type);
-    setAmount(String(draft.amount));
-    setCategory(draft.category);
-    setNote(draft.note);
-    if (draft.walletId) setWalletId(draft.walletId);
-    setPasteError("");
-    setPasteOpen(false);
-  };
-
-  // P3-02: receipt photo -> Gemini Vision (scan-receipt Edge Function) -> prefilled form for review.
-  const handleReceipt = async (file: File | undefined) => {
-    if (!file) return;
-    setScanning(true);
-    try {
-      const r = await scanReceipt(file);
-      if (!r.total) {
-        toast.error("Couldn't find a total on this receipt. Please enter it manually.");
-        return;
-      }
-      setType("expense");
-      setAmount(String(r.total));
-      if (r.category) setCategory(r.category);
-      setNote([r.merchant, r.vat ? `VAT ৳${r.vat}` : ""].filter(Boolean).join(" · "));
-      if (r.date) setDate(r.date);
-      toast.success("Receipt read. Check the details, then save.");
-    } catch (e) {
-      toast.error(mapSupabaseError(e));
-    } finally {
-      setScanning(false);
-    }
-  };
 
   const handleQuickAddWallet = async () => {
     const name = quickWalletName.trim();
@@ -149,7 +102,32 @@ export default function AddTransactionDrawer({ open, onOpenChange, defaultType =
       toast.error("Please enter a category");
       return;
     }
-    if (!amount || !walletId) {
+
+    let targetWalletId = walletId;
+    // Auto-create wallet if user typed a new wallet name in quick-add
+    if (quickAddWalletOpen && quickWalletName.trim()) {
+      try {
+        const newW = await createWallet.mutateAsync({ name: quickWalletName.trim(), balance: 0 });
+        if (newW?.id) {
+          targetWalletId = newW.id;
+          setWalletId(newW.id);
+          setQuickWalletName("");
+          setQuickAddWalletOpen(false);
+          toast.success(`Wallet "${quickWalletName.trim()}" created!`);
+        }
+      } catch (e) {
+        toast.error(mapSupabaseError(e));
+        return;
+      }
+    }
+
+    // Fallback to first existing wallet if available
+    if (!targetWalletId && wallets && wallets.length > 0) {
+      targetWalletId = wallets[0].id;
+      setWalletId(targetWalletId);
+    }
+
+    if (!amount || !targetWalletId) {
       toast.error("Fill in required fields");
       return;
     }
@@ -162,12 +140,12 @@ export default function AddTransactionDrawer({ open, onOpenChange, defaultType =
 
     // Edge Case Protection: Taka can NEVER be negative!
     if (type === "expense") {
-      const selectedWallet = wallets?.find((w) => w.id === walletId);
+      const selectedWallet = wallets?.find((w) => w.id === targetWalletId);
       const currentBal = Number(selectedWallet?.balance || 0);
 
       if (selectedWallet && currentBal < parsedAmount) {
         setInsufficientData({
-          walletId,
+          walletId: targetWalletId,
           amount: parsedAmount,
           category: category.trim(),
           note: note || undefined,
@@ -181,7 +159,7 @@ export default function AddTransactionDrawer({ open, onOpenChange, defaultType =
 
     try {
       await createTx.mutateAsync({
-        wallet_id: walletId,
+        wallet_id: targetWalletId,
         type,
         amount: parsedAmount,
         category: category.trim(),
@@ -191,7 +169,7 @@ export default function AddTransactionDrawer({ open, onOpenChange, defaultType =
 
       if (feeApplies && cashOutFee > 0) {
         await createTx.mutateAsync({
-          wallet_id: walletId,
+          wallet_id: targetWalletId,
           type: "expense",
           amount: cashOutFee,
           category: "MFS Fee",
@@ -204,7 +182,7 @@ export default function AddTransactionDrawer({ open, onOpenChange, defaultType =
         // Parse the day from "yyyy-MM-dd" directly: new Date(date) is UTC and shifts days west of GMT.
         const dayOfMonth = Number(date.slice(8, 10));
         await createRecurring.mutateAsync({
-          wallet_id: walletId,
+          wallet_id: targetWalletId,
           type,
           amount: parsedAmount,
           category: category.trim(),
@@ -277,50 +255,6 @@ export default function AddTransactionDrawer({ open, onOpenChange, defaultType =
             >
               <ArrowUpRight className="h-3.5 w-3.5" /> Income
             </button>
-          </div>
-
-          {/* P2-02: paste a bKash/Nagad/Bank SMS to fill the form */}
-          <div className="rounded-lg border border-border/50">
-            <button
-              type="button"
-              onClick={() => setPasteOpen((o) => !o)}
-              className="w-full flex items-center justify-between px-3 py-2 text-xs font-medium text-muted-foreground"
-              aria-expanded={pasteOpen}
-            >
-              <span>📋 Paste bKash/Nagad/Bank SMS</span>
-              <span>{pasteOpen ? "▲" : "▼"}</span>
-            </button>
-            <label className="flex items-center justify-between px-3 py-2 border-t border-border/50 text-xs font-medium text-muted-foreground cursor-pointer">
-              <span>{scanning ? "⏳ Reading receipt…" : "📷 Scan a receipt"}</span>
-              <input
-                type="file"
-                accept="image/*"
-                capture="environment"
-                className="hidden"
-                disabled={scanning}
-                aria-label="Scan receipt"
-                onChange={(e) => {
-                  handleReceipt(e.target.files?.[0]);
-                  e.target.value = "";
-                }}
-              />
-            </label>
-            {pasteOpen && (
-              <div className="px-3 pb-3 space-y-2">
-                <textarea
-                  value={pasteText}
-                  onChange={(e) => setPasteText(e.target.value)}
-                  rows={3}
-                  aria-label="Pasted SMS"
-                  placeholder="Paste the full SMS here…"
-                  className="w-full rounded-md bg-secondary/60 border border-border p-2 text-xs"
-                />
-                {pasteError && <p className="text-xs text-destructive">{pasteError}</p>}
-                <Button type="button" size="sm" variant="outline" onClick={applyPastedSms} disabled={!pasteText.trim()}>
-                  Fill from SMS
-                </Button>
-              </div>
-            )}
           </div>
 
           {/* Amount Input */}

@@ -239,7 +239,6 @@ export default function TransactionsPage() {
                 <p className={`text-sm font-medium truncate ${t.is_reversed ? "line-through" : ""}`}>
                   {t.category}
                   {t.transfer_id && <span className="ml-1.5 text-[10px] bg-muted px-1.5 rounded">Transfer</span>}
-                  {t._isOfflinePending && <span className="ml-1.5 text-[10px] bg-amber-500/20 text-amber-500 px-1.5 rounded">Pending sync</span>}
                 </p>
                 <p className="text-xs text-muted-foreground truncate">
                   {t.date} · {w?.name || "Wallet"}{t.note ? ` · ${t.note}` : ""}

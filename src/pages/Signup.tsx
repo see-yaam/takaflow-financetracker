@@ -9,6 +9,13 @@ import {
   InputOTPGroup,
   InputOTPSlot,
 } from "@/components/ui/input-otp";
+import {
+  Dialog,
+  DialogContent,
+  DialogHeader,
+  DialogTitle,
+  DialogDescription,
+} from "@/components/ui/dialog";
 import { toast } from "sonner";
 import CurrencyDoodles from "@/components/CurrencyDoodles";
 import { mapSupabaseError } from "@/lib/supabaseErrors";
@@ -29,8 +36,9 @@ export default function Signup() {
   const [loading, setLoading] = useState(false);
   const navigate = useNavigate();
 
-  // Step 1: Email
+  // Step 1: Email & Existing User Popup
   const [email, setEmail] = useState("");
+  const [showExistingDialog, setShowExistingDialog] = useState(false);
 
   // Step 2: OTP
   const [otp, setOtp] = useState("");
@@ -55,7 +63,7 @@ export default function Signup() {
     return () => clearTimeout(timer);
   }, [step, resendTimer]);
 
-  // 1. Submit Email & Request OTP
+  // 1. Submit Email & Request OTP (Checks if user already exists)
   const handleSendOtp = async (e: React.FormEvent) => {
     e.preventDefault();
     const cleanEmail = email.trim().toLowerCase();
@@ -65,13 +73,26 @@ export default function Signup() {
     }
     setLoading(true);
     try {
-      const { error } = await supabase.auth.signInWithOtp({
+      // 1. Check if a confirmed account already exists without sending an OTP email
+      const { data: exists, error: checkError } = await supabase.rpc(
+        "check_email_registered",
+        { target_email: cleanEmail },
+      );
+      if (checkError) throw checkError;
+
+      if (exists) {
+        setShowExistingDialog(true);
+        return;
+      }
+
+      // 2. New (or unconfirmed) email: send 6-digit OTP
+      const { error: otpError } = await supabase.auth.signInWithOtp({
         email: cleanEmail,
-        options: {
-          shouldCreateUser: true,
-        },
+        options: { shouldCreateUser: true },
       });
-      if (error) throw error;
+
+      if (otpError) throw otpError;
+
       toast.success("6-digit verification code sent to your email!");
       setStep("otp");
       setResendTimer(60);
@@ -253,7 +274,7 @@ export default function Signup() {
               disabled={loading || !email.trim()}
               className="w-full min-h-[50px] bg-primary text-primary-foreground font-bold hover:bg-primary/90 shadow-[0_0_20px_rgba(57,255,20,0.25)] rounded-xl mt-3 flex items-center justify-center gap-2"
             >
-              {loading ? "Sending Code..." : "Send 6-Digit Code →"}
+              {loading ? "Checking & Sending Code..." : "Send 6-Digit Code →"}
             </Button>
           </form>
         )}
@@ -430,6 +451,56 @@ export default function Signup() {
           </Link>
         </p>
       </div>
+
+      {/* ============================================================ */}
+      {/* POPUP MODAL: ACCOUNT ALREADY EXISTS */}
+      {/* ============================================================ */}
+      <Dialog open={showExistingDialog} onOpenChange={setShowExistingDialog}>
+        <DialogContent className="vault-card border border-primary/30 max-w-sm sm:max-w-md p-6 bg-card text-foreground">
+          <DialogHeader className="text-left space-y-2">
+            <div className="h-10 w-10 rounded-xl bg-primary/20 text-primary flex items-center justify-center font-bold text-xl mb-1 shadow-[0_0_12px_rgba(57,255,20,0.3)]">
+              ৳
+            </div>
+            <DialogTitle className="text-lg font-bold text-foreground">
+              Account Already Exists
+            </DialogTitle>
+            <DialogDescription className="text-xs text-muted-foreground leading-relaxed">
+              An account with <strong className="text-foreground font-semibold">{email}</strong> is already registered. You can log in to your vault or reset your password if you forgot it.
+            </DialogDescription>
+          </DialogHeader>
+
+          <div className="flex flex-col gap-2.5 pt-4">
+            <Button
+              onClick={() => {
+                setShowExistingDialog(false);
+                navigate("/login", { state: { email } });
+              }}
+              className="w-full min-h-[46px] bg-primary text-primary-foreground font-bold hover:bg-primary/90 rounded-xl shadow-[0_0_15px_rgba(57,255,20,0.25)] flex items-center justify-center gap-2"
+            >
+              <Lock className="h-4 w-4" /> Log In to Vault →
+            </Button>
+
+            <Button
+              variant="secondary"
+              onClick={() => {
+                setShowExistingDialog(false);
+                navigate("/forgot-password", { state: { email } });
+              }}
+              className="w-full min-h-[46px] bg-secondary hover:bg-secondary/80 text-foreground font-semibold rounded-xl text-xs flex items-center justify-center gap-2"
+            >
+              <KeyRound className="h-4 w-4 text-primary" /> Reset Password (with OTP)
+            </Button>
+
+            <Button
+              variant="ghost"
+              onClick={() => setShowExistingDialog(false)}
+              className="w-full text-xs text-muted-foreground hover:text-foreground"
+            >
+              Use a different email
+            </Button>
+          </div>
+        </DialogContent>
+      </Dialog>
     </div>
   );
 }

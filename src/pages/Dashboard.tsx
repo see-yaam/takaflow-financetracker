@@ -21,7 +21,6 @@ import {
   ArrowUpDown,
   Undo2,
   Pencil,
-  Mic,
   ShieldCheck,
   Lock,
   Unlock,
@@ -31,7 +30,6 @@ import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
 import AddTransactionDrawer from "@/components/AddTransactionDrawer";
 import EditCategoryDialog from "@/components/EditCategoryDialog";
-import VoiceTransactionModal from "@/components/voice/VoiceTransactionModal";
 import BudgetProgressBar from "@/components/BudgetProgressBar";
 import {
   AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent,
@@ -57,24 +55,19 @@ const iconMap: Record<string, React.ElementType> = {
 export default function Dashboard() {
   const navigate = useNavigate();
   const { user } = useAuth();
-  const { data: wallets, isError: walletsFailed } = useWallets();
-  // No wallet list yet (loading, or the server couldn't be reached with nothing cached):
-  // the total is unknown, which is not the same as ৳0.00.
-  const balanceKnown = Array.isArray(wallets);
+  const { data: wallets, isLoading } = useWallets();
   const { data: rates } = useCurrencyRates();
   const { data: debts } = useDebts();
   // Consecutive days with at least one logged transaction (habit nudge).
   const { streak } = useStreaks();
   const currentMonth = format(new Date(), "yyyy-MM");
 
-  // isPending: nothing loaded yet for this month, so "no transactions" would be a guess.
-  const { data: transactions, isPending: txPending } = useTransactions({ month: currentMonth });
+  const { data: transactions, isLoading: txLoading } = useTransactions({ month: currentMonth });
   const { data: budgetGoal } = useBudgetGoal(currentMonth);
   const [drawerOpen, setDrawerOpen] = useState(false);
   const [drawerType, setDrawerType] = useState<"income" | "expense">("expense");
   const [reverseTarget, setReverseTarget] = useState<TransactionRow | null>(null);
   const [editTarget, setEditTarget] = useState<TransactionRow | null>(null);
-  const [voiceOpen, setVoiceOpen] = useState(false);
 
   // Privacy mode: visible by default; locking only via the explicit pill button, peeking via press-and-hold.
   const { isLocked: isPrivacyLocked, isHidden: isDisguised, setLocked: setPrivacyLocked, peekHandlers } = usePrivacyMode();
@@ -190,7 +183,9 @@ export default function Dashboard() {
             )}
           </button>
         </div>
-        {balanceKnown ? (
+        {isLoading ? (
+          <Skeleton className="h-9 sm:h-14 w-48 sm:w-72" aria-label="Loading balance" data-testid="balance-loading" />
+        ) : (
           <h2
             className={cn(
               "text-[1.75rem] min-[400px]:text-3xl sm:text-5xl md:text-6xl font-bold tracking-tight tabular-nums break-words transition-all duration-300",
@@ -200,20 +195,11 @@ export default function Dashboard() {
           >
             {formatMoney(totalBalance)}
           </h2>
-        ) : walletsFailed ? (
-          <div data-testid="balance-unavailable">
-            <h2 className="text-[1.75rem] min-[400px]:text-3xl sm:text-5xl font-bold tracking-tight text-muted-foreground">৳ —</h2>
-            <p className="mt-1 text-xs text-muted-foreground">
-              Can't load your balances right now. They'll appear as soon as TakaFlow reaches the server.
-            </p>
-          </div>
-        ) : (
-          <Skeleton className="h-9 sm:h-14 w-48 sm:w-72" aria-label="Loading balance" data-testid="balance-loading" />
         )}
       </motion.div>
 
       {/* Mobile Quick Action Buttons: One-tap instant access without scrolling */}
-      <div className="grid grid-cols-3 gap-2.5 sm:hidden">
+      <div className="grid grid-cols-2 gap-2.5 sm:hidden">
         <button
           type="button"
           onClick={() => openDrawer("income")}
@@ -234,22 +220,12 @@ export default function Dashboard() {
           </span>
           <span className="max-w-full truncate">- Expense</span>
         </button>
-        <button
-          type="button"
-          onClick={() => setVoiceOpen(true)}
-          className="flex flex-col items-center justify-center gap-1.5 py-3 px-1.5 min-w-0 rounded-2xl bg-primary/10 border border-primary/25 active:scale-95 transition-all text-primary font-semibold text-xs shadow-sm hover:bg-primary/15"
-        >
-          <span className="h-8 w-8 rounded-full bg-primary/20 flex items-center justify-center text-primary">
-            <Mic className="h-4 w-4" />
-          </span>
-          <span className="max-w-full truncate">Voice Add</span>
-        </button>
       </div>
 
       {/* Wallet Carousel Header */}
       <div className="flex items-center justify-between -mb-1">
         <p className="wallet-label text-[11px] sm:text-xs font-semibold text-muted-foreground tracking-wider">
-          Wallets{balanceKnown ? ` (${displayWallets.length})` : ""}
+          Wallets ({displayWallets.length})
         </p>
         <button
           type="button"
@@ -393,13 +369,6 @@ export default function Dashboard() {
 
         <div className="vault-card p-5 flex flex-col justify-center gap-2.5">
           <h3 className="wallet-label mb-1">Quick Actions</h3>
-          <Button
-            onClick={() => setVoiceOpen(true)}
-            className="w-full bg-primary hover:bg-primary/90 text-primary-foreground font-semibold shadow-sm"
-          >
-            <Mic className="h-4 w-4" />
-            <span>Voice Add</span>
-          </Button>
           <div className="grid grid-cols-2 gap-2">
             <Button onClick={() => openDrawer("income")} size="sm" className="bg-primary/15 text-primary hover:bg-primary/25 border-0">
               <Plus className="h-3.5 w-3.5" />
@@ -415,9 +384,7 @@ export default function Dashboard() {
 
       {/* Recent transactions */}
       <QuickLogPills />
-      {balanceKnown && (
-        <AllowanceCard budget={budgetGoal?.monthly_budget} spent={monthExpense} totalBalance={totalBalance} />
-      )}
+      <AllowanceCard budget={budgetGoal?.monthly_budget} spent={monthExpense} totalBalance={totalBalance} />
 
       <div className="vault-card p-4 sm:p-5">
         <div className="flex items-center justify-between mb-3">
@@ -435,7 +402,7 @@ export default function Dashboard() {
             </button>
           )}
         </div>
-        {txPending && !transactions ? (
+        {txLoading ? (
           <div className="space-y-3 py-1" aria-busy="true" aria-label="Loading transactions" data-testid="recent-tx-loading">
             {[0, 1, 2].map((i) => (
               <div key={i} className="flex items-center gap-3">
@@ -532,7 +499,6 @@ export default function Dashboard() {
         </AlertDialogContent>
       </AlertDialog>
 
-      <VoiceTransactionModal open={voiceOpen} onOpenChange={setVoiceOpen} />
     </div>
   );
 }

@@ -12,7 +12,6 @@ import {
 export interface PaletteActions {
   addIncome: () => void;
   addExpense: () => void;
-  openVoice: () => void;
 }
 
 const PAGES: Array<{ label: string; to: string; keywords?: string }> = [
@@ -61,7 +60,6 @@ export default function CommandPalette({ actions }: { actions: PaletteActions })
         <CommandGroup heading="Quick actions">
           <CommandItem onSelect={() => run(actions.addExpense)}>Add expense</CommandItem>
           <CommandItem onSelect={() => run(actions.addIncome)}>Add income</CommandItem>
-          <CommandItem onSelect={() => run(actions.openVoice)}>Voice entry</CommandItem>
           <CommandItem onSelect={() => run(() => navigate("/transactions"))}>Search / export transactions (CSV)</CommandItem>
         </CommandGroup>
         <CommandGroup heading="Go to">

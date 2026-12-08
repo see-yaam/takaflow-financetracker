@@ -1,6 +1,6 @@
 # TakaFlow — Personal Finance Tracker Vault
 
-A offline-capable **React + Supabase + Capacitor Android** personal finance tracker tailored for Bangladesh workflows (bKash, Nagad, Rocket, Cellfin, local banks, and Cash) alongside multi-currency (`BDT`, `USD`, `EUR`, `GBP`) wealth tracking.
+A simple **React + Supabase + Capacitor Android** personal finance tracker tailored for Bangladesh workflows (bKash, Nagad, Rocket, Cellfin, local banks, and Cash) alongside multi-currency (`BDT`, `USD`, `EUR`, `GBP`) wealth tracking.
 
 ---
 
@@ -21,10 +21,9 @@ If you are onboarding to maintain or extend this codebase, start with these docu
 ## Tech Stack
 
 - **Web App**: Vite 5.4, React 18.3, TypeScript 5.8, Tailwind CSS, shadcn/ui (Radix), Framer Motion, Recharts
-- **State & Offline Persistence**: TanStack Query v5 (`networkMode: "offlineFirst"`) + `localStorage` cache (`TAKAPERSIST_CACHE_V1`) & outbox queue (`TAKAPERSIST_OUTBOX_V1`)
+- **State**: TanStack Query v5, direct Supabase reads and writes (an internet connection is required)
 - **Backend**: Supabase (Auth with 6-digit OTP, Postgres + RLS + Balance Triggers, 4 Deno Edge Functions)
-- **Voice & SMS Intelligence**: Web Speech API (`bn-BD` / `en-US`), Bengali/Banglish deterministic parsers, Google Gemini fallback, BTRC Anti-Scam Sender Shield
-- **Android Native**: Capacitor 8.5.3 with custom Java bridges ([`SmsReceiver`](android/app/src/main/java/com/takaflow/financetracker/SmsReceiver.java), [`TakaFlowNotificationListener`](android/app/src/main/java/com/takaflow/financetracker/TakaFlowNotificationListener.java), [`SmsReaderPlugin`](android/app/src/main/java/com/takaflow/financetracker/SmsReaderPlugin.java), [`AppUpdaterPlugin`](android/app/src/main/java/com/takaflow/financetracker/AppUpdaterPlugin.java))
+- **Android Native**: Capacitor 8.5.3 with a custom [`AppUpdaterPlugin`](android/app/src/main/java/com/takaflow/financetracker/AppUpdaterPlugin.java) bridge for in-app updates
 
 ---
 
@@ -54,7 +53,6 @@ Copy `.env.example` to `.env` and configure:
 | `VITE_SUPABASE_URL` | Supabase project URL (`https://rnzofkinmetxedimdbdv.supabase.co`) |
 | `VITE_SUPABASE_PUBLISHABLE_KEY` | Supabase **anon / publishable** public key |
 | `VITE_SUPABASE_PROJECT_ID` | Supabase project reference ID (`rnzofkinmetxedimdbdv`) |
-| `VITE_GEMINI_API_KEY` | *(Optional — DEV ONLY)* Direct client Gemini key for voice fallback. **Warning:** Exposes key in Vite JS bundles; omit in production and use `GEMINI_API_KEY` inside Edge Functions instead. |
 
 ### Optional local / CLI
 
@@ -68,8 +66,6 @@ Copy `.env.example` to `.env` and configure:
 | Variable | Description |
 |----------|-------------|
 | `SUPABASE_SERVICE_ROLE_KEY` | Service role key — **never** expose in frontend |
-| `LOVABLE_API_KEY` | API key for `ai-insights` & primary `ai-parse-voice` gateway |
-| `GEMINI_API_KEY` | Server-side fallback key for `ai-parse-voice` |
 | `RESEND_API_KEY` | API key for `send-reset-email` custom password reset emails |
 | `ALLOWED_ORIGIN` | Production app URL for CORS (default: `https://takaflow-financetracker.vercel.app`) |
 

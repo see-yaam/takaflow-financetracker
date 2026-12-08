@@ -10,7 +10,6 @@ export interface LedgerRow {
   wallet_id: string;
   is_reversed?: boolean | null;
   transfer_id?: string | null;
-  _isOfflinePending?: boolean;
 }
 
 export interface LedgerFilters {
@@ -65,7 +64,7 @@ export function ledgerToCsv(
         t.category,
         w?.name || "",
         t.note || "",
-        t.is_reversed ? "reversed" : t._isOfflinePending ? "pending sync" : "",
+        t.is_reversed ? "reversed" : "",
         t.transfer_id ? "yes" : "",
       ]
         .map(csvField)

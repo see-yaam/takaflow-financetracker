@@ -4,12 +4,10 @@ import type { TransactionRow } from "@/hooks/useTransactions";
 import { useTransactions } from "@/hooks/useTransactions";
 import { useWallets } from "@/hooks/useWallets";
 import { useMonthlySnapshots } from "@/hooks/useMonthlySnapshots";
-import { useBudgetGoal } from "@/hooks/useBudgetGoals";
-import { format, subMonths, getDaysInMonth, parse, differenceInDays, lastDayOfMonth } from "date-fns";
+import { format, subMonths, getDaysInMonth, parse } from "date-fns";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { BarChart, Bar, XAxis, YAxis, Tooltip, ResponsiveContainer, PieChart, Pie, Cell, Legend } from "recharts";
 import { motion } from "framer-motion";
-import AIInsights from "@/components/AIInsights";
 import MoneyFlowChart from "@/components/MoneyFlowChart";
 import EditCategoryDialog from "@/components/EditCategoryDialog";
 import { Pencil } from "lucide-react";
@@ -33,9 +31,8 @@ export default function Reports() {
   const { data: transactions } = useTransactions({ month, walletId: filterWallet === "all" ? undefined : filterWallet, category: filterCategory === "all" ? undefined : filterCategory });
   const { data: wallets } = useWallets();
   const { data: snapshots } = useMonthlySnapshots(month);
-  const { data: budgetGoal } = useBudgetGoal(month);
 
-  // Previous month data for AI comparison
+  // Previous month data for the month-over-month comparison
   const prevMonth = format(subMonths(parse(month, "yyyy-MM", new Date()), 1), "yyyy-MM");
   const { data: prevTx } = useTransactions({ month: prevMonth });
 
@@ -48,15 +45,6 @@ export default function Reports() {
   const daysInMonth = getDaysInMonth(parse(month, "yyyy-MM", new Date()));
   const avgDaily = totalExpense / (daysInMonth || 1);
   const avgDailyIncome = totalIncome / (daysInMonth || 1);
-
-  // Days left and prev month daily avg for AI
-  const today = new Date();
-  const monthEnd = lastDayOfMonth(parse(month, "yyyy-MM", new Date()));
-  const daysLeftInMonth = Math.max(differenceInDays(monthEnd, today), 0);
-  const prevMonthDays = getDaysInMonth(parse(prevMonth, "yyyy-MM", new Date()));
-  const prevActiveTx = reportableTransactions(prevTx);
-  const prevTotalExpense = prevActiveTx.filter((t) => t.type === "expense").reduce((s: number, t) => s + Number(t.amount), 0);
-  const prevDailyAvgSpend = prevTotalExpense / (prevMonthDays || 1);
 
   // Category data
   const expenseCategoryMap = useMemo(() => {
@@ -293,19 +281,6 @@ export default function Reports() {
       <Link to={`/statement/${month}`} className="inline-flex items-center gap-1 text-xs font-medium text-primary hover:underline">
         📄 Monthly statement (print / PDF)
       </Link>
-
-      {/* AI Insights */}
-      {allTxForMonth.length > 0 && (
-        <AIInsights
-          currentTransactions={allTxForMonth.map((t) => ({ date: t.date, amount: Number(t.amount), category: t.category, type: t.type }))}
-          previousTransactions={(prevTx || []).filter((t) => !t.is_reversed).map((t) => ({ date: t.date, amount: Number(t.amount), category: t.category, type: t.type }))}
-          budget={budgetGoal ? Number(budgetGoal.monthly_budget) : null}
-          currentDate={format(new Date(), "MMMM d, yyyy")}
-          daysLeft={daysLeftInMonth}
-          dailyAvgSpend={avgDaily}
-          prevDailyAvgSpend={prevDailyAvgSpend}
-        />
-      )}
 
       {/* Filtered transaction list */}
       <div className="vault-card p-4 md:p-5 overflow-hidden">

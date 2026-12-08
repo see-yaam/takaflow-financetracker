@@ -5,7 +5,6 @@ import { format } from "date-fns";
 import { throwIfSupabaseError } from "@/lib/supabaseErrors";
 import { recurringCreateSchema } from "@/lib/validations";
 import { dueOccurrences, recurringTxId } from "@/lib/recurring";
-import { handleOfflineCreateRecurring, handleOfflineDeleteRecurring, isNetworkError } from "@/lib/offlineSync";
 import { toast } from "sonner";
 
 export function useRecurringTransactions() {
@@ -49,16 +48,9 @@ export function useCreateRecurring() {
         day_of_month: parsed.day_of_month,
         last_applied_month: parsed.last_applied_month ?? null,
       };
-      if (typeof navigator !== "undefined" && !navigator.onLine) return handleOfflineCreateRecurring(rule, qc);
-      try {
-        const { data, error } = await supabase.from("recurring_transactions").insert(rule).select().single();
-        if (error && isNetworkError(error)) return handleOfflineCreateRecurring(rule, qc);
-        throwIfSupabaseError(error);
-        return data;
-      } catch (err) {
-        if (isNetworkError(err)) return handleOfflineCreateRecurring(rule, qc);
-        throw err;
-      }
+      const { data, error } = await supabase.from("recurring_transactions").insert(rule).select().single();
+      throwIfSupabaseError(error);
+      return data;
     },
     onSuccess: () => qc.invalidateQueries({ queryKey: ["recurring_transactions"] }),
   });
@@ -68,24 +60,8 @@ export function useDeleteRecurring() {
   const qc = useQueryClient();
   return useMutation({
     mutationFn: async (id: string) => {
-      if (typeof navigator !== "undefined" && !navigator.onLine) {
-        handleOfflineDeleteRecurring(id, qc);
-        return;
-      }
-      try {
-        const { error } = await supabase.from("recurring_transactions").delete().eq("id", id);
-        if (error && isNetworkError(error)) {
-          handleOfflineDeleteRecurring(id, qc);
-          return;
-        }
-        throwIfSupabaseError(error);
-      } catch (err) {
-        if (isNetworkError(err)) {
-          handleOfflineDeleteRecurring(id, qc);
-          return;
-        }
-        throw err;
-      }
+      const { error } = await supabase.from("recurring_transactions").delete().eq("id", id);
+      throwIfSupabaseError(error);
     },
     onSuccess: () => qc.invalidateQueries({ queryKey: ["recurring_transactions"] }),
   });
@@ -108,7 +84,7 @@ export function useApplyRecurring() {
     mutationFn: async (): Promise<{ created: Array<{ category: string; month: string }> }> => {
       const created: Array<{ category: string; month: string }> = [];
       if (!user) return { created };
-      // Online only: a missed run is simply caught up on a later Dashboard visit.
+      // Offline: skip; a missed run is caught up on a later Dashboard visit.
       if (typeof navigator !== "undefined" && !navigator.onLine) return { created };
 
       const { data: rules, error: fetchError } = await supabase.from("recurring_transactions").select("*");
@@ -127,11 +103,9 @@ export function useApplyRecurring() {
             note: r.note ? `${r.note} (recurring)` : "Recurring transaction",
             date: occ.date,
           });
-          if (insertError && insertError.code !== "23505") {
-            // Network failures stop here and are retried next time; nothing is marked applied.
-            if (isNetworkError(insertError)) return { created };
-            throwIfSupabaseError(insertError);
-          }
+          // 23505 = already applied (another tab/device). Any other error stops the run;
+          // nothing is marked applied, so the next Dashboard visit retries it.
+          if (insertError && insertError.code !== "23505") throwIfSupabaseError(insertError);
           if (!insertError) created.push({ category: r.category, month: occ.month });
 
           // Advance the marker only forward (another device may already be ahead).
@@ -140,7 +114,6 @@ export function useApplyRecurring() {
             .update({ last_applied_month: occ.month })
             .eq("id", r.id)
             .or(`last_applied_month.is.null,last_applied_month.lt.${occ.month}`);
-          if (updateError && isNetworkError(updateError)) return { created };
           throwIfSupabaseError(updateError);
         }
       }
