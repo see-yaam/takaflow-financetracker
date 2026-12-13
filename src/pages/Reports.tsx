@@ -10,8 +10,9 @@ import { BarChart, Bar, XAxis, YAxis, Tooltip, ResponsiveContainer, PieChart, Pi
 import { motion } from "framer-motion";
 import MoneyFlowChart from "@/components/MoneyFlowChart";
 import EditCategoryDialog from "@/components/EditCategoryDialog";
-import { Pencil } from "lucide-react";
+import { Pencil, FileText } from "lucide-react";
 import { reportableTransactions } from "@/lib/finance";
+import { normalizeCategory } from "@/lib/category";
 
 const CHART_COLORS = ["hsl(152,38%,52%)", "hsl(29,87%,67%)", "hsl(16,72%,61%)", "hsl(200,60%,50%)", "hsl(280,40%,60%)", "hsl(50,80%,55%)", "hsl(330,50%,55%)"];
 
@@ -28,7 +29,7 @@ export default function Reports() {
   const [filterCategory, setFilterCategory] = useState("all");
   const [editTarget, setEditTarget] = useState<TransactionRow | null>(null);
 
-  const { data: transactions } = useTransactions({ month, walletId: filterWallet === "all" ? undefined : filterWallet, category: filterCategory === "all" ? undefined : filterCategory });
+  const { data: monthTx } = useTransactions({ month });
   const { data: wallets } = useWallets();
   const { data: snapshots } = useMonthlySnapshots(month);
 
@@ -36,7 +37,16 @@ export default function Reports() {
   const prevMonth = format(subMonths(parse(month, "yyyy-MM", new Date()), 1), "yyyy-MM");
   const { data: prevTx } = useTransactions({ month: prevMonth });
 
-  const allTxRaw = useTransactions({ month }).data || [];
+  const allTxRaw = useMemo(() => monthTx || [], [monthTx]);
+  const transactions = useMemo(
+    () =>
+      allTxRaw.filter((t) => {
+        if (filterWallet !== "all" && t.wallet_id !== filterWallet) return false;
+        if (filterCategory !== "all" && normalizeCategory(t.category) !== filterCategory) return false;
+        return true;
+      }),
+    [allTxRaw, filterWallet, filterCategory]
+  );
   // Reversed rows and wallet-to-wallet transfer legs are not income or spending.
   const allTxForMonth = reportableTransactions(allTxRaw);
   const totalIncome = allTxForMonth.filter((t) => t.type === "income").reduce((s, t) => s + Number(t.amount), 0);
@@ -50,7 +60,8 @@ export default function Reports() {
   const expenseCategoryMap = useMemo(() => {
     const map: Record<string, number> = {};
     allTxForMonth.filter((t) => t.type === "expense").forEach((t) => {
-      map[t.category] = (map[t.category] || 0) + Number(t.amount);
+      const cat = normalizeCategory(t.category);
+      map[cat] = (map[cat] || 0) + Number(t.amount);
     });
     return map;
   }, [allTxForMonth]);
@@ -58,7 +69,8 @@ export default function Reports() {
   const incomeCategoryMap = useMemo(() => {
     const map: Record<string, number> = {};
     allTxForMonth.filter((t) => t.type === "income").forEach((t) => {
-      map[t.category] = (map[t.category] || 0) + Number(t.amount);
+      const cat = normalizeCategory(t.category);
+      map[cat] = (map[cat] || 0) + Number(t.amount);
     });
     return map;
   }, [allTxForMonth]);
@@ -102,7 +114,10 @@ export default function Reports() {
     }));
   }, [dailyData, month]);
 
-  const categories = [...new Set(allTxForMonth.map((t) => t.category))];
+  const categories = useMemo(
+    () => [...new Set(allTxForMonth.map((t) => normalizeCategory(t.category)).filter(Boolean))].sort(),
+    [allTxForMonth]
+  );
 
   // Previous month summary for AI
   const prevMonthSummary = useMemo(() => {
@@ -110,7 +125,8 @@ export default function Reports() {
     const activePrev = prevTx.filter((t) => !t.is_reversed);
     const prevCategories: Record<string, number> = {};
     activePrev.filter((t) => t.type === "expense").forEach((t) => {
-      prevCategories[t.category] = (prevCategories[t.category] || 0) + Number(t.amount);
+      const cat = normalizeCategory(t.category);
+      prevCategories[cat] = (prevCategories[cat] || 0) + Number(t.amount);
     });
     return {
       totalIncome: activePrev.filter((t) => t.type === "income").reduce((s, t) => s + Number(t.amount), 0),
@@ -278,8 +294,8 @@ export default function Reports() {
         <MoneyFlowChart incomeByCategory={incomeCategoryMap} expenseByCategory={expenseCategoryMap} />
       )}
 
-      <Link to={`/statement/${month}`} className="inline-flex items-center gap-1 text-xs font-medium text-primary hover:underline">
-        📄 Monthly statement (print / PDF)
+      <Link to={`/statement/${month}`} className="inline-flex items-center gap-1.5 text-xs font-medium text-primary hover:underline">
+        <FileText className="h-3.5 w-3.5" /> Monthly statement (print / PDF)
       </Link>
 
       {/* Filtered transaction list */}

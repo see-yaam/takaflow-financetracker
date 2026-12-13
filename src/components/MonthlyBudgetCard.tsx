@@ -1,4 +1,5 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
+import { useSearchParams } from "react-router-dom";
 import { useBudgetGoal, useUpsertBudgetGoal } from "@/hooks/useBudgetGoals";
 import { useTransactions } from "@/hooks/useTransactions";
 import { Button } from "@/components/ui/button";
@@ -16,6 +17,7 @@ export default function MonthlyBudgetCard() {
   const { data: monthTx } = useTransactions({ month: currentMonth });
   const upsertBudget = useUpsertBudgetGoal();
 
+  const [searchParams, setSearchParams] = useSearchParams();
   const [showDialog, setShowDialog] = useState(false);
   const [budgetInput, setBudgetInput] = useState("");
 
@@ -24,6 +26,16 @@ export default function MonthlyBudgetCard() {
     .reduce((s: number, t) => s + Number(t.amount), 0);
 
   const budget = budgetGoal ? Number(budgetGoal.monthly_budget) : 0;
+
+  useEffect(() => {
+    if (searchParams.get("setBudget") === "1") {
+      setShowDialog(true);
+      setBudgetInput(budget > 0 ? String(budget) : "");
+      const next = new URLSearchParams(searchParams);
+      next.delete("setBudget");
+      setSearchParams(next, { replace: true });
+    }
+  }, [searchParams, setSearchParams, budget]);
   const pct = budget > 0 ? Math.min((monthExpense / budget) * 100, 100) : 0;
   const color = pct > 90 ? "bg-destructive" : pct > 70 ? "bg-accent" : "bg-primary";
 

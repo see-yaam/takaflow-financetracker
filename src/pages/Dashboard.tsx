@@ -1,4 +1,4 @@
-import { useState, useEffect, useLayoutEffect, useRef } from "react";
+import { useState, useEffect } from "react";
 import type { TransactionRow } from "@/hooks/useTransactions";
 import { useNavigate } from "react-router-dom";
 import { useWallets } from "@/hooks/useWallets";
@@ -26,7 +26,6 @@ import {
   Unlock,
   Sparkles,
 } from "lucide-react";
-import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
 import AddTransactionDrawer from "@/components/AddTransactionDrawer";
 import EditCategoryDialog from "@/components/EditCategoryDialog";
@@ -77,9 +76,9 @@ export default function Dashboard() {
     const next = !isPrivacyLocked;
     setPrivacyLocked(next);
     if (next) {
-      toast.success("🔒 Vault Privacy Active — Hold anywhere on card to peek!");
+      toast.success("Vault Privacy Active — Hold anywhere on card to peek!");
     } else {
-      toast.success("👁️ Vault Unlocked — Balances are always visible");
+      toast.success("Vault Unlocked — Balances are always visible");
     }
     try {
       if (navigator.vibrate) navigator.vibrate([15, 40, 15]);
@@ -110,16 +109,6 @@ export default function Dashboard() {
   // Never block the user with full-page loading skeletons
 
   const displayWallets = wallets || [];
-
-  // Scroll-snap re-snaps to whichever card was snapped before a layout change.
-  // While wallets load only the "Add Wallet" card exists, so once the wallets
-  // arrive in front of it the carousel jumped to its far end, hiding the first
-  // wallet. Start from the first card whenever the number of cards changes.
-  const walletCarouselRef = useRef<HTMLDivElement>(null);
-  useLayoutEffect(() => {
-    const el = walletCarouselRef.current;
-    if (el) el.scrollLeft = 0;
-  }, [displayWallets.length]);
 
   const totalBalance = displayWallets.reduce((s, w) => {
     const currency = w.currency || "BDT";
@@ -198,12 +187,12 @@ export default function Dashboard() {
         )}
       </motion.div>
 
-      {/* Mobile Quick Action Buttons: One-tap instant access without scrolling */}
-      <div className="grid grid-cols-2 gap-2.5 sm:hidden">
+      {/* Quick Action Buttons: One-tap instant access right under Total Balance (mobile & desktop) */}
+      <div className="grid grid-cols-2 gap-2.5 sm:gap-4">
         <button
           type="button"
           onClick={() => openDrawer("income")}
-          className="flex flex-col items-center justify-center gap-1.5 py-3 px-1.5 min-w-0 rounded-2xl bg-emerald-500/10 border border-emerald-500/20 active:scale-95 transition-all text-emerald-400 font-semibold text-xs shadow-sm hover:bg-emerald-500/15"
+          className="flex flex-col items-center justify-center gap-1.5 py-3 sm:py-3.5 px-1.5 min-w-0 rounded-2xl bg-emerald-500/10 border border-emerald-500/20 active:scale-95 transition-all text-emerald-400 font-semibold text-xs sm:text-sm shadow-sm hover:bg-emerald-500/15"
         >
           <span className="h-8 w-8 rounded-full bg-emerald-500/20 flex items-center justify-center text-emerald-400">
             <Plus className="h-4 w-4" />
@@ -213,7 +202,7 @@ export default function Dashboard() {
         <button
           type="button"
           onClick={() => openDrawer("expense")}
-          className="flex flex-col items-center justify-center gap-1.5 py-3 px-1.5 min-w-0 rounded-2xl bg-rose-500/10 border border-rose-500/20 active:scale-95 transition-all text-rose-400 font-semibold text-xs shadow-sm hover:bg-rose-500/15"
+          className="flex flex-col items-center justify-center gap-1.5 py-3 sm:py-3.5 px-1.5 min-w-0 rounded-2xl bg-rose-500/10 border border-rose-500/20 active:scale-95 transition-all text-rose-400 font-semibold text-xs sm:text-sm shadow-sm hover:bg-rose-500/15"
         >
           <span className="h-8 w-8 rounded-full bg-rose-500/20 flex items-center justify-center text-rose-400">
             <TrendingDown className="h-4 w-4" />
@@ -222,7 +211,7 @@ export default function Dashboard() {
         </button>
       </div>
 
-      {/* Wallet Carousel Header */}
+      {/* Wallet Grid Header */}
       <div className="flex items-center justify-between -mb-1">
         <p className="wallet-label text-[11px] sm:text-xs font-semibold text-muted-foreground tracking-wider">
           Wallets ({displayWallets.length})
@@ -236,8 +225,8 @@ export default function Dashboard() {
         </button>
       </div>
 
-      {/* Wallet cards: Horizontal Carousel on mobile, Grid on desktop */}
-      <div ref={walletCarouselRef} className="flex sm:grid sm:grid-cols-2 lg:grid-cols-3 gap-3 w-full min-w-0 max-w-full overflow-x-auto overscroll-x-contain sm:overflow-visible pb-2 sm:pb-0 pt-1 snap-x snap-mandatory no-scrollbar">
+      {/* Wallet cards: 2 per row on mobile, max 3 per row on desktop/web */}
+      <div className="grid grid-cols-2 md:grid-cols-3 gap-2.5 sm:gap-3 w-full min-w-0 pt-1">
         {displayWallets.map((w, i) => {
           const Icon = iconMap[w.icon || "wallet"] || Wallet;
           const currency = w.currency || "BDT";
@@ -250,11 +239,11 @@ export default function Dashboard() {
               animate={{ opacity: 1, y: 0 }}
               transition={{ delay: i * 0.05, duration: 0.3, ease: [0.16, 1, 0.3, 1] }}
               {...peekHandlers}
-              className="vault-card p-4 sm:p-5 relative overflow-hidden select-none cursor-pointer w-[62vw] min-w-[180px] max-w-[240px] sm:w-auto sm:min-w-0 sm:max-w-none shrink-0 snap-start transition-transform active:scale-[0.98]"
+              className="vault-card p-3.5 sm:p-5 relative overflow-hidden select-none cursor-pointer min-w-0 transition-transform active:scale-[0.98]"
             >
               <div className="absolute top-1 right-2 text-foreground/[0.04] text-5xl font-bold pointer-events-none select-none">৳</div>
-              <div className="flex items-center gap-2 mb-2">
-                <Icon className="h-4 w-4 text-accent shrink-0" />
+              <div className="flex items-center gap-1.5 sm:gap-2 mb-1.5 sm:mb-2 min-w-0">
+                <Icon className="h-3.5 w-3.5 sm:h-4 sm:w-4 text-accent shrink-0" />
                 <span className="wallet-label truncate min-w-0">{w.name}</span>
                 {currency !== "BDT" && (
                   <span className="text-[10px] bg-muted px-1.5 py-0.5 rounded text-muted-foreground ml-auto shrink-0">{currency}</span>
@@ -267,7 +256,7 @@ export default function Dashboard() {
               </div>
               <p
                 className={cn(
-                  "text-lg min-[400px]:text-xl sm:text-2xl font-bold tracking-tight tabular-nums break-words transition-all duration-300",
+                  "text-base min-[400px]:text-lg sm:text-2xl font-bold tracking-tight tabular-nums break-words transition-all duration-300",
                   isNegative ? "text-destructive" : "text-foreground",
                   isDisguised ? "filter blur-md select-none opacity-40" : "filter blur-0 opacity-100"
                 )}
@@ -288,11 +277,11 @@ export default function Dashboard() {
           );
         })}
 
-        {/* Add Wallet card in carousel for mobile ease */}
+        {/* Add Wallet card */}
         <button
           type="button"
           onClick={() => navigate("/settings")}
-          className="vault-card p-4 sm:p-5 flex flex-col items-center justify-center text-center border-dashed border-border/80 hover:border-primary/50 text-muted-foreground hover:text-primary transition-all w-[40vw] min-w-[140px] max-w-[180px] sm:w-auto sm:min-w-0 sm:max-w-none shrink-0 snap-start active:scale-95"
+          className="vault-card p-3.5 sm:p-5 flex flex-col items-center justify-center text-center border-dashed border-border/80 hover:border-primary/50 text-muted-foreground hover:text-primary transition-all min-w-0 active:scale-95"
         >
           <div className="h-9 w-9 rounded-full bg-primary/10 text-primary flex items-center justify-center mb-1.5">
             <Plus className="h-5 w-5" />
@@ -328,57 +317,41 @@ export default function Dashboard() {
         <BudgetProgressBar budget={budgetGoal.monthly_budget} spent={monthExpense} />
       )}
 
-      {/* Month summary + actions */}
-      <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-        <div className="vault-card p-5 space-y-3 select-none">
-          <h3 className="wallet-label mb-3">This Month</h3>
-          <div className="flex items-center justify-between">
-            <span className="flex items-center gap-2 text-sm text-muted-foreground"><TrendingUp className="h-4 w-4 text-primary" /> Income</span>
-            <span
-              className={cn(
-                "text-sm font-medium tabular-nums text-primary transition-all duration-300",
-                isDisguised ? "filter blur-sm select-none opacity-40" : "filter blur-0 opacity-100"
-              )}
-            >
-              +৳{monthIncome.toLocaleString("en-US", { minimumFractionDigits: 2 })}
-            </span>
-          </div>
-          <div className="flex items-center justify-between">
-            <span className="flex items-center gap-2 text-sm text-muted-foreground"><TrendingDown className="h-4 w-4 text-destructive" /> Expense</span>
-            <span
-              className={cn(
-                "text-sm font-medium tabular-nums text-foreground transition-all duration-300",
-                isDisguised ? "filter blur-sm select-none opacity-40" : "filter blur-0 opacity-100"
-              )}
-            >
-              -৳{monthExpense.toLocaleString("en-US", { minimumFractionDigits: 2 })}
-            </span>
-          </div>
-          <div className="border-t border-border/30 pt-2 flex items-center justify-between">
-            <span className="flex items-center gap-2 text-sm text-muted-foreground"><ArrowUpDown className="h-4 w-4" /> Net</span>
-            <span
-              className={cn(
-                `text-sm font-bold tabular-nums transition-all duration-300 ${net >= 0 ? "text-primary" : "text-destructive"}`,
-                isDisguised ? "filter blur-sm select-none opacity-40" : "filter blur-0 opacity-100"
-              )}
-            >
-              {net >= 0 ? "+" : ""}৳{net.toLocaleString("en-US", { minimumFractionDigits: 2 })}
-            </span>
-          </div>
+      {/* Month summary */}
+      <div className="vault-card p-5 space-y-3 select-none">
+        <h3 className="wallet-label mb-3">This Month</h3>
+        <div className="flex items-center justify-between">
+          <span className="flex items-center gap-2 text-sm text-muted-foreground"><TrendingUp className="h-4 w-4 text-primary" /> Income</span>
+          <span
+            className={cn(
+              "text-sm font-medium tabular-nums text-primary transition-all duration-300",
+              isDisguised ? "filter blur-sm select-none opacity-40" : "filter blur-0 opacity-100"
+            )}
+          >
+            +৳{monthIncome.toLocaleString("en-US", { minimumFractionDigits: 2 })}
+          </span>
         </div>
-
-        <div className="vault-card p-5 flex flex-col justify-center gap-2.5">
-          <h3 className="wallet-label mb-1">Quick Actions</h3>
-          <div className="grid grid-cols-2 gap-2">
-            <Button onClick={() => openDrawer("income")} size="sm" className="bg-primary/15 text-primary hover:bg-primary/25 border-0">
-              <Plus className="h-3.5 w-3.5" />
-              <span>Income</span>
-            </Button>
-            <Button onClick={() => openDrawer("expense")} size="sm" variant="outline" className="border-border text-foreground hover:bg-muted/50">
-              <Plus className="h-3.5 w-3.5" />
-              <span>Expense</span>
-            </Button>
-          </div>
+        <div className="flex items-center justify-between">
+          <span className="flex items-center gap-2 text-sm text-muted-foreground"><TrendingDown className="h-4 w-4 text-destructive" /> Expense</span>
+          <span
+            className={cn(
+              "text-sm font-medium tabular-nums text-foreground transition-all duration-300",
+              isDisguised ? "filter blur-sm select-none opacity-40" : "filter blur-0 opacity-100"
+            )}
+          >
+            -৳{monthExpense.toLocaleString("en-US", { minimumFractionDigits: 2 })}
+          </span>
+        </div>
+        <div className="border-t border-border/30 pt-2 flex items-center justify-between">
+          <span className="flex items-center gap-2 text-sm text-muted-foreground"><ArrowUpDown className="h-4 w-4" /> Net</span>
+          <span
+            className={cn(
+              `text-sm font-bold tabular-nums transition-all duration-300 ${net >= 0 ? "text-primary" : "text-destructive"}`,
+              isDisguised ? "filter blur-sm select-none opacity-40" : "filter blur-0 opacity-100"
+            )}
+          >
+            {net >= 0 ? "+" : ""}৳{net.toLocaleString("en-US", { minimumFractionDigits: 2 })}
+          </span>
         </div>
       </div>
 

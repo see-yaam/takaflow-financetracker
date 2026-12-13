@@ -1,3 +1,4 @@
+import { AlertTriangle } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -23,7 +24,9 @@ export default function SettingsDangerZone({
   return (
     <>
       <div className="vault-card p-5 border border-destructive/30">
-        <h3 className="wallet-label mb-2 text-destructive flex items-center gap-2">⚠️ Danger Zone</h3>
+        <h3 className="wallet-label mb-2 text-destructive flex items-center gap-2">
+          <AlertTriangle className="h-3.5 w-3.5" /> Danger Zone
+        </h3>
         <p className="text-sm text-muted-foreground mb-4">Permanently delete all your data and start over.</p>
         <Button onClick={() => setResetOpen(true)} variant="destructive">
           Reset Account

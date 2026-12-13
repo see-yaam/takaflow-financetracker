@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { normalizeCategory } from "@/lib/category";
 
 const positiveAmount = z.coerce.number().positive("Amount must be greater than zero");
 const nonNegativeAmount = z.coerce.number().min(0, "Amount cannot be negative");
@@ -24,7 +25,7 @@ export const transactionCreateSchema = z.object({
   wallet_id: idSchema,
   type: z.enum(["income", "expense"]),
   amount: positiveAmount,
-  category: z.string().trim().min(1, "Category is required").max(100),
+  category: z.string().trim().min(1, "Category is required").max(100).transform(normalizeCategory),
   note: z.string().trim().max(500).optional(),
   date: dateString,
 });
@@ -33,7 +34,7 @@ export const recurringCreateSchema = z.object({
   wallet_id: idSchema,
   type: z.enum(["income", "expense"]),
   amount: positiveAmount,
-  category: z.string().trim().min(1, "Category is required").max(100),
+  category: z.string().trim().min(1, "Category is required").max(100).transform(normalizeCategory),
   note: z.string().trim().max(500).optional(),
   day_of_month: z.number().int().min(1).max(31),
   last_applied_month: monthString.optional(),

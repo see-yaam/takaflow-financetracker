@@ -2,6 +2,7 @@ import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/contexts/AuthContext";
 import { throwIfSupabaseError } from "@/lib/supabaseErrors";
+import { normalizeCategory } from "@/lib/category";
 import { transactionCreateSchema } from "@/lib/validations";
 import type { Tables } from "@/integrations/supabase/types";
 
@@ -106,7 +107,7 @@ export function useUpdateTransactionCategory() {
   const qc = useQueryClient();
   return useMutation({
     mutationFn: async ({ id, category }: { id: string; category: string }) => {
-      const { error } = await supabase.from("transactions").update({ category: category.trim() }).eq("id", id);
+      const { error } = await supabase.from("transactions").update({ category: normalizeCategory(category) }).eq("id", id);
       throwIfSupabaseError(error);
     },
     onSuccess: () => {

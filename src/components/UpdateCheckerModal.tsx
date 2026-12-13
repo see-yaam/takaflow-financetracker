@@ -144,7 +144,7 @@ export default function UpdateCheckerModal() {
             <span className="h-8 w-8 rounded-lg bg-primary/20 text-primary flex items-center justify-center text-lg font-bold">
               ৳
             </span>
-            <DialogTitle className="text-base sm:text-lg">নতুন আপডেট এসেছে! 🎉</DialogTitle>
+            <DialogTitle className="text-base sm:text-lg">নতুন আপডেট এসেছে!</DialogTitle>
           </div>
           <p className="text-xs text-muted-foreground mt-1">
             আপনার বর্তমান ভার্সন: <b>v{currentVersion}</b> → নতুন ভার্সন: <b>{latestRelease.tag_name}</b>

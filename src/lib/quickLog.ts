@@ -1,3 +1,5 @@
+import { normalizeCategory } from "@/lib/category";
+
 /** 1-tap micro-expense presets (stored per device). */
 export interface QuickPreset {
   id: string;
@@ -9,9 +11,9 @@ export interface QuickPreset {
 export const QUICK_LOG_KEY = "takaflow_quick_log_v1";
 
 export const DEFAULT_PRESETS: QuickPreset[] = [
-  { id: "rickshaw", label: "Rickshaw", amount: 30, category: "Transport" },
-  { id: "chai", label: "Chai", amount: 20, category: "Food & Dining" },
-  { id: "lunch", label: "Lunch", amount: 150, category: "Food & Dining" },
+  { id: "rickshaw", label: "Rickshaw", amount: 30, category: "TRANSPORT" },
+  { id: "chai", label: "Chai", amount: 20, category: "FOOD & DINING" },
+  { id: "lunch", label: "Lunch", amount: 150, category: "FOOD & DINING" },
 ];
 
 export function sanitizePresets(raw: unknown): QuickPreset[] {
@@ -22,7 +24,7 @@ export function sanitizePresets(raw: unknown): QuickPreset[] {
         !!p && typeof p.label === "string" && p.label.trim() !== "" && Number(p.amount) > 0 && typeof p.category === "string"
     )
     .slice(0, 8)
-    .map((p, i) => ({ id: String(p.id || `p${i}`), label: p.label.trim().slice(0, 20), amount: Number(p.amount), category: p.category.trim() || "Other" }));
+    .map((p, i) => ({ id: String(p.id || `p${i}`), label: p.label.trim().slice(0, 20), amount: Number(p.amount), category: normalizeCategory(p.category) || "OTHER" }));
   return list.length ? list : DEFAULT_PRESETS;
 }
 

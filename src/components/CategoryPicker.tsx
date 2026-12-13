@@ -3,6 +3,7 @@ import { Input } from "@/components/ui/input";
 import { Plus, Search } from "lucide-react";
 import { useCustomCategories, formatCategoryLabel } from "@/hooks/useCustomCategories";
 import { useTransactions } from "@/hooks/useTransactions";
+import { normalizeCategory } from "@/lib/category";
 
 interface Props {
   value: string;
@@ -41,23 +42,25 @@ export default function CategoryPicker({ value, onChange, placeholder = "Type or
 
   const pastCategories = useMemo(() => {
     if (!transactions) return [];
+    const predefinedSet = new Set(predefinedLabels.map(normalizeCategory));
     const set = new Set<string>();
     for (const t of transactions ?? []) {
-      if (t.category && !predefinedLabels.includes(t.category)) set.add(t.category);
+      const normalized = t.category ? normalizeCategory(t.category) : "";
+      if (normalized && !predefinedSet.has(normalized)) set.add(normalized);
     }
     return [...set].sort();
   }, [transactions, predefinedLabels]);
 
-  const q = value.trim().toLowerCase();
+  const q = normalizeCategory(value);
   const filteredPredefined = q
-    ? predefinedLabels.filter((c) => c.toLowerCase().includes(q))
+    ? predefinedLabels.filter((c) => normalizeCategory(c).includes(q))
     : predefinedLabels;
-  const filteredPast = q ? pastCategories.filter((c) => c.toLowerCase().includes(q)) : pastCategories;
+  const filteredPast = q ? pastCategories.filter((c) => c.includes(q)) : pastCategories;
 
   const exactMatch =
-    !!value.trim() &&
-    (predefinedLabels.some((c) => c.toLowerCase() === q) ||
-      pastCategories.some((c) => c.toLowerCase() === q));
+    !!q &&
+    (predefinedLabels.some((c) => normalizeCategory(c) === q) ||
+      pastCategories.some((c) => c === q));
 
   return (
     <div className="relative">
@@ -67,7 +70,7 @@ export default function CategoryPicker({ value, onChange, placeholder = "Type or
           ref={inputRef}
           value={value}
           onChange={(e) => {
-            onChange(e.target.value);
+            onChange(e.target.value.toUpperCase());
             setOpen(true);
           }}
           onFocus={() => setOpen(true)}
@@ -122,13 +125,13 @@ export default function CategoryPicker({ value, onChange, placeholder = "Type or
               ))}
             </>
           )}
-          {value.trim() && !exactMatch && (
+          {q && !exactMatch && (
             <button
               type="button"
               onClick={() => setOpen(false)}
               className="w-full text-left px-3 py-2 text-sm text-primary hover:bg-muted/50 transition-colors flex items-center gap-1 border-t border-border min-h-[44px]"
             >
-              <Plus className="h-3 w-3" /> Use "{value.trim()}" as category
+              <Plus className="h-3 w-3" /> Use "{q}" as category
             </button>
           )}
           {!value.trim() && (

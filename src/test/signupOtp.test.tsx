@@ -1,5 +1,5 @@
-import { describe, it, expect, vi, beforeEach } from "vitest";
-import { render, screen, fireEvent, waitFor } from "@testing-library/react";
+import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
+import { render, screen, fireEvent, waitFor, cleanup, act } from "@testing-library/react";
 import { MemoryRouter } from "react-router-dom";
 
 const { rpcMock, signInWithOtpMock, verifyOtpMock, updateUserMock } = vi.hoisted(() => ({
@@ -33,6 +33,13 @@ describe("Signup OTP flow", () => {
     signInWithOtpMock.mockReset();
     verifyOtpMock.mockReset();
     updateUserMock.mockReset();
+  });
+
+  afterEach(async () => {
+    await act(async () => {
+      await new Promise((r) => setTimeout(r, 60));
+    });
+    cleanup();
   });
 
   it("shows Account Already Exists popup without sending an OTP when email is already registered", async () => {

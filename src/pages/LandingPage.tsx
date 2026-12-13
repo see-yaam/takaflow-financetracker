@@ -154,43 +154,43 @@ export default function LandingPage() {
         <div className="flex flex-wrap justify-center gap-2 mb-6">
           <button
             onClick={() => setActiveDemoTab("wallets")}
-            className={`px-4 py-2 rounded-xl text-xs sm:text-sm font-medium transition-all ${
+            className={`px-4 py-2 rounded-xl text-xs sm:text-sm font-medium transition-all inline-flex items-center gap-1.5 ${
               activeDemoTab === "wallets"
                 ? "bg-primary text-primary-foreground shadow-[0_0_15px_rgba(57,255,20,0.25)]"
                 : "bg-secondary/60 text-muted-foreground hover:text-foreground"
             }`}
           >
-            💳 Multi-Wallets
+            <CreditCard className="h-3.5 w-3.5" /> Multi-Wallets
           </button>
           <button
             onClick={() => setActiveDemoTab("calendar")}
-            className={`px-4 py-2 rounded-xl text-xs sm:text-sm font-medium transition-all ${
+            className={`px-4 py-2 rounded-xl text-xs sm:text-sm font-medium transition-all inline-flex items-center gap-1.5 ${
               activeDemoTab === "calendar"
                 ? "bg-primary text-primary-foreground shadow-[0_0_15px_rgba(57,255,20,0.25)]"
                 : "bg-secondary/60 text-muted-foreground hover:text-foreground"
             }`}
           >
-            🗓️ Budget Calendar
+            <Calendar className="h-3.5 w-3.5" /> Budget Calendar
           </button>
           <button
             onClick={() => setActiveDemoTab("debts")}
-            className={`px-4 py-2 rounded-xl text-xs sm:text-sm font-medium transition-all ${
+            className={`px-4 py-2 rounded-xl text-xs sm:text-sm font-medium transition-all inline-flex items-center gap-1.5 ${
               activeDemoTab === "debts"
                 ? "bg-primary text-primary-foreground shadow-[0_0_15px_rgba(57,255,20,0.25)]"
                 : "bg-secondary/60 text-muted-foreground hover:text-foreground"
             }`}
           >
-            🤝 Dhar & Debts
+            <Handshake className="h-3.5 w-3.5" /> Dhar & Debts
           </button>
           <button
             onClick={() => setActiveDemoTab("goals")}
-            className={`px-4 py-2 rounded-xl text-xs sm:text-sm font-medium transition-all ${
+            className={`px-4 py-2 rounded-xl text-xs sm:text-sm font-medium transition-all inline-flex items-center gap-1.5 ${
               activeDemoTab === "goals"
                 ? "bg-primary text-primary-foreground shadow-[0_0_15px_rgba(57,255,20,0.25)]"
                 : "bg-secondary/60 text-muted-foreground hover:text-foreground"
             }`}
           >
-            🎯 Savings Goals
+            <Target className="h-3.5 w-3.5" /> Savings Goals
           </button>
         </div>
 
@@ -402,7 +402,9 @@ export default function LandingPage() {
               <div className="p-4 rounded-xl bg-secondary/30 border border-border/40">
                 <div className="flex items-center justify-between mb-2">
                   <div className="flex items-center gap-2">
-                    <span className="text-xl">💻</span>
+                    <span className="h-7 w-7 rounded-lg bg-primary/15 text-primary flex items-center justify-center">
+                      <Target className="h-4 w-4" />
+                    </span>
                     <span className="font-semibold text-sm">MacBook M3 Fund</span>
                   </div>
                   <span className="text-xs font-mono text-primary font-bold">72% Saved</span>
@@ -419,7 +421,9 @@ export default function LandingPage() {
               <div className="p-4 rounded-xl bg-secondary/30 border border-border/40">
                 <div className="flex items-center justify-between mb-2">
                   <div className="flex items-center gap-2">
-                    <span className="text-xl">🏖️</span>
+                    <span className="h-7 w-7 rounded-lg bg-accent/15 text-accent flex items-center justify-center">
+                      <PiggyBank className="h-4 w-4" />
+                    </span>
                     <span className="font-semibold text-sm">Cox's Bazar Winter Trip</span>
                   </div>
                   <span className="text-xs font-mono text-accent font-bold">45% Saved</span>

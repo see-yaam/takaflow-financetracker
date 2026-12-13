@@ -1,5 +1,6 @@
 import { getDaysInMonth } from "date-fns";
 import { motion } from "framer-motion";
+import { AlertTriangle, CheckCircle2, XCircle } from "lucide-react";
 
 interface Props {
   budget: number;
@@ -14,23 +15,23 @@ export default function BudgetTrafficLight({ budget, todaySpend }: Props) {
   let color: string;
   let bgColor: string;
   let message: string;
-  let emoji: string;
+  let Icon: React.ElementType;
 
   if (ratio <= 0.8) {
     color = "text-primary";
     bgColor = "bg-primary/15";
     message = "You're on track today";
-    emoji = "✅";
+    Icon = CheckCircle2;
   } else if (ratio <= 1.2) {
     color = "text-accent";
     bgColor = "bg-accent/15";
     message = "Getting close to limit";
-    emoji = "⚠️";
+    Icon = AlertTriangle;
   } else {
     color = "text-destructive";
     bgColor = "bg-destructive/15";
     message = "Over budget today!";
-    emoji = "❌";
+    Icon = XCircle;
   }
 
   return (
@@ -39,7 +40,9 @@ export default function BudgetTrafficLight({ budget, todaySpend }: Props) {
       animate={{ opacity: 1, scale: 1 }}
       className={`vault-card p-4 flex items-center gap-3 ${bgColor}`}
     >
-      <span className="text-2xl">{emoji}</span>
+      <div className={`h-9 w-9 rounded-xl bg-background/40 flex items-center justify-center shrink-0 ${color}`}>
+        <Icon className="h-5 w-5" />
+      </div>
       <div className="flex-1">
         <p className={`text-sm font-medium ${color}`}>{message}</p>
         <p className="text-xs text-muted-foreground tabular-nums">

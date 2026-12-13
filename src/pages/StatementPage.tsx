@@ -8,6 +8,7 @@ import { useMonthlySnapshots } from "@/hooks/useMonthlySnapshots";
 import { Button } from "@/components/ui/button";
 import { formatMoney } from "@/lib/utils";
 import { reportableTransactions } from "@/lib/finance";
+import { normalizeCategory } from "@/lib/category";
 
 /** P3-03: printable monthly statement ("Save as PDF" via the browser / Android print dialog). */
 export default function StatementPage() {
@@ -24,10 +25,11 @@ export default function StatementPage() {
   const byCategory = useMemo(() => {
     const m = new Map<string, { income: number; expense: number }>();
     for (const t of reportable) {
-      const e = m.get(t.category) || { income: 0, expense: 0 };
+      const cat = normalizeCategory(t.category);
+      const e = m.get(cat) || { income: 0, expense: 0 };
       if (t.type === "income") e.income += Number(t.amount);
       else e.expense += Number(t.amount);
-      m.set(t.category, e);
+      m.set(cat, e);
     }
     return [...m.entries()].sort((a, b) => b[1].expense + b[1].income - (a[1].expense + a[1].income));
   }, [reportable]);

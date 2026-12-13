@@ -3,6 +3,7 @@ import { useEffect } from "react";
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/contexts/AuthContext";
 import { throwIfSupabaseError } from "@/lib/supabaseErrors";
+import { normalizeCategory } from "@/lib/category";
 
 export interface CustomCategory {
   id: string;
@@ -13,10 +14,10 @@ export interface CustomCategory {
   created_at: string;
 }
 
-const DEFAULTS: { name: string; emoji: string }[] = [
-  { name: "Food", emoji: "🍔" },
-  { name: "Home Rent", emoji: "🏠" },
-  { name: "Transport", emoji: "🚌" },
+const DEFAULTS: { name: string; emoji: string | null }[] = [
+  { name: "FOOD", emoji: null },
+  { name: "HOME RENT", emoji: null },
+  { name: "TRANSPORT", emoji: null },
 ];
 
 export function useCustomCategories() {
@@ -64,7 +65,7 @@ export function useCreateCustomCategory() {
         .from("custom_categories")
         .insert({
           user_id: user!.id,
-          name: input.name.trim(),
+          name: normalizeCategory(input.name),
           emoji: input.emoji?.trim() || null,
           display_order: input.display_order ?? 9999,
         })
@@ -82,7 +83,7 @@ export function useUpdateCustomCategory() {
   return useMutation({
     mutationFn: async (input: { id: string; name?: string; emoji?: string | null; display_order?: number }) => {
       const patch: { name?: string; emoji?: string | null; display_order?: number } = {};
-      if (input.name !== undefined) patch.name = input.name.trim();
+      if (input.name !== undefined) patch.name = normalizeCategory(input.name);
       if (input.emoji !== undefined) patch.emoji = input.emoji?.toString().trim() || null;
       if (input.display_order !== undefined) patch.display_order = input.display_order;
       const { error } = await supabase.from("custom_categories").update(patch).eq("id", input.id);
@@ -121,5 +122,5 @@ export function useReorderCustomCategories() {
 }
 
 export function formatCategoryLabel(c: Pick<CustomCategory, "name" | "emoji">) {
-  return c.emoji ? `${c.emoji} ${c.name}` : c.name;
+  return normalizeCategory(c.name);
 }

@@ -2,7 +2,7 @@ import { useState, useMemo } from "react";
 import type { TransactionRow } from "@/hooks/useTransactions";
 import { format, startOfMonth, endOfMonth, eachDayOfInterval, getDay, isSameDay, addMonths, subMonths } from "date-fns";
 import { useTransactions, useReverseTransaction } from "@/hooks/useTransactions";
-import { ChevronLeft, ChevronRight, Plus, Undo2, Pencil } from "lucide-react";
+import { ChevronLeft, ChevronRight, Plus, Undo2, Pencil, CalendarDays } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { motion, AnimatePresence } from "framer-motion";
 import AddTransactionDrawer from "@/components/AddTransactionDrawer";
@@ -244,8 +244,9 @@ export default function CalendarPage() {
           detailPanel
         ) : (
           <div className="vault-card p-4 text-center">
-            <p className="text-xs text-muted-foreground">
-              📅 Tap any day on the calendar to view its transactions or add a new entry.
+            <p className="text-xs text-muted-foreground flex items-center justify-center gap-1.5">
+              <CalendarDays className="h-3.5 w-3.5 text-primary shrink-0" />
+              <span>Tap any day on the calendar to view its transactions or add a new entry.</span>
             </p>
           </div>
         )}

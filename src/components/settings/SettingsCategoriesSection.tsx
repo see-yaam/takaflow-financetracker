@@ -14,6 +14,7 @@ import {
 } from "@/components/ui/alert-dialog";
 import { toast } from "sonner";
 import { mapSupabaseError } from "@/lib/supabaseErrors";
+import { normalizeCategory } from "@/lib/category";
 import {
   useCustomCategories,
   useCreateCustomCategory,
@@ -35,24 +36,20 @@ export default function SettingsCategoriesSection() {
 
   const [editingId, setEditingId] = useState<string | null>(null);
   const [editName, setEditName] = useState("");
-  const [editEmoji, setEditEmoji] = useState("");
 
   const [newName, setNewName] = useState("");
-  const [newEmoji, setNewEmoji] = useState("");
 
   const [confirmDelete, setConfirmDelete] = useState<CustomCategory | null>(null);
   const [dragId, setDragId] = useState<string | null>(null);
 
   const startEdit = (c: CustomCategory) => {
     setEditingId(c.id);
-    setEditName(c.name);
-    setEditEmoji(c.emoji || "");
+    setEditName(normalizeCategory(c.name));
   };
 
   const cancelEdit = () => {
     setEditingId(null);
     setEditName("");
-    setEditEmoji("");
   };
 
   const saveEdit = async () => {
@@ -62,7 +59,7 @@ export default function SettingsCategoriesSection() {
       return;
     }
     try {
-      await updateCat.mutateAsync({ id: editingId, name: editName, emoji: editEmoji });
+      await updateCat.mutateAsync({ id: editingId, name: editName, emoji: null });
       toast.success("Category updated");
       cancelEdit();
     } catch (e) {
@@ -77,9 +74,8 @@ export default function SettingsCategoriesSection() {
     }
     try {
       const nextOrder = (categories?.length ?? 0);
-      await createCat.mutateAsync({ name: newName, emoji: newEmoji || null, display_order: nextOrder });
+      await createCat.mutateAsync({ name: newName, emoji: null, display_order: nextOrder });
       setNewName("");
-      setNewEmoji("");
       toast.success("Category added");
     } catch (e) {
       toast.error(mapSupabaseError(e));
@@ -88,8 +84,12 @@ export default function SettingsCategoriesSection() {
 
   const usageCount = (c: CustomCategory) => {
     if (!transactions) return 0;
-    const label = formatCategoryLabel(c);
-    return (transactions ?? []).filter((t) => t.category === label || t.category === c.name).length;
+    const labelKey = normalizeCategory(formatCategoryLabel(c));
+    const nameKey = normalizeCategory(c.name);
+    return (transactions ?? []).filter((t) => {
+      const catKey = normalizeCategory(t.category);
+      return catKey === labelKey || catKey === nameKey;
+    }).length;
   };
 
   const handleConfirmDelete = async () => {
@@ -143,15 +143,8 @@ export default function SettingsCategoriesSection() {
               {editingId === c.id ? (
                 <>
                   <Input
-                    value={editEmoji}
-                    onChange={(e) => setEditEmoji(e.target.value)}
-                    placeholder="🎯"
-                    className="bg-secondary border-border w-16 text-center"
-                    maxLength={4}
-                  />
-                  <Input
                     value={editName}
-                    onChange={(e) => setEditName(e.target.value)}
+                    onChange={(e) => setEditName(e.target.value.toUpperCase())}
                     placeholder="Category name"
                     className="bg-secondary border-border flex-1"
                   />
@@ -176,8 +169,7 @@ export default function SettingsCategoriesSection() {
               ) : (
                 <>
                   <span className="text-sm text-foreground flex-1 truncate">
-                    {c.emoji ? `${c.emoji} ` : ""}
-                    {c.name}
+                    {formatCategoryLabel(c)}
                   </span>
                   <button
                     type="button"
@@ -206,15 +198,8 @@ export default function SettingsCategoriesSection() {
         <p className="text-xs text-muted-foreground uppercase tracking-wider">Add Category</p>
         <div className="flex gap-2">
           <Input
-            value={newEmoji}
-            onChange={(e) => setNewEmoji(e.target.value)}
-            placeholder="🎯"
-            className="bg-secondary border-border w-16 text-center"
-            maxLength={4}
-          />
-          <Input
             value={newName}
-            onChange={(e) => setNewName(e.target.value)}
+            onChange={(e) => setNewName(e.target.value.toUpperCase())}
             placeholder="Category name"
             className="bg-secondary border-border flex-1"
           />

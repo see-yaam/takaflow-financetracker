@@ -19,6 +19,7 @@ import {
   AlertDialogTitle,
 } from "@/components/ui/alert-dialog";
 import { filterLedger, ledgerToCsv, downloadCsv } from "@/lib/ledger";
+import { normalizeCategory } from "@/lib/category";
 import { formatMoney } from "@/lib/utils";
 import { mapSupabaseError } from "@/lib/supabaseErrors";
 
@@ -66,7 +67,10 @@ export default function TransactionsPage() {
     return w ? { name: w.name, currency: w.currency || "BDT" } : undefined;
   };
 
-  const categories = useMemo(() => [...new Set((rows || []).map((r) => r.category))].sort(), [rows]);
+  const categories = useMemo(
+    () => [...new Set((rows || []).map((r) => normalizeCategory(r.category)).filter(Boolean))].sort(),
+    [rows]
+  );
 
   const filtered = useMemo(
     () =>
@@ -193,7 +197,7 @@ export default function TransactionsPage() {
           <span className="text-sm font-medium">{selectedRows.length} selected</span>
           <Input
             value={bulkCategory}
-            onChange={(e) => setBulkCategory(e.target.value)}
+            onChange={(e) => setBulkCategory(e.target.value.toUpperCase())}
             placeholder="New category"
             aria-label="New category for selected"
             className="h-9 w-40 bg-secondary border-border"
@@ -203,7 +207,11 @@ export default function TransactionsPage() {
             variant="outline"
             disabled={busy || !bulkCategory.trim()}
             onClick={() =>
-              runBulk("Recategorized", (id) => recategorize.mutateAsync({ id, category: bulkCategory.trim() }), selectedRows.map((r) => r.id))
+              runBulk(
+                "Recategorized",
+                (id) => recategorize.mutateAsync({ id, category: normalizeCategory(bulkCategory) }),
+                selectedRows.map((r) => r.id)
+              )
             }
             className="gap-1"
           >

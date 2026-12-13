@@ -21,7 +21,6 @@ import { ArrowDownRight, ArrowUpRight } from "lucide-react";
 import CategoryPicker from "@/components/CategoryPicker";
 import InsufficientBalanceModal, { AttemptedExpense } from "@/components/InsufficientBalanceModal";
 import { cn } from "@/lib/utils";
-import { CASH_OUT_RATES, computeCashOutFee, isMfsWallet } from "@/lib/mfs";
 
 interface Props {
   open: boolean;
@@ -42,9 +41,6 @@ export default function AddTransactionDrawer({ open, onOpenChange, defaultType =
   const [note, setNote] = useState("");
   const [date, setDate] = useState(defaultDate || format(new Date(), "yyyy-MM-dd"));
   const [recurring, setRecurring] = useState(false);
-  // P2-04: optional MFS cash-out fee, recorded as its own expense
-  const [includeFee, setIncludeFee] = useState(false);
-  const [feeRate, setFeeRate] = useState<string>(String(CASH_OUT_RATES[1]));
   const [insufficientOpen, setInsufficientOpen] = useState(false);
   const [insufficientData, setInsufficientData] = useState<AttemptedExpense | null>(null);
   const [quickAddWalletOpen, setQuickAddWalletOpen] = useState(false);
@@ -71,15 +67,10 @@ export default function AddTransactionDrawer({ open, onOpenChange, defaultType =
       setNote("");
       setDate(defaultDate || format(new Date(), "yyyy-MM-dd"));
       setRecurring(false);
-      setIncludeFee(false);
       setQuickAddWalletOpen(false);
       setQuickWalletName("");
     }
   }, [open, defaultType, defaultDate]);
-
-  const selectedWallet = wallets?.find((w) => w.id === walletId);
-  const feeApplies = includeFee && type === "expense" && isMfsWallet(selectedWallet?.name);
-  const cashOutFee = feeApplies ? computeCashOutFee(parseFloat(amount), Number(feeRate)) : 0;
 
   const handleQuickAddWallet = async () => {
     const name = quickWalletName.trim();
@@ -167,17 +158,6 @@ export default function AddTransactionDrawer({ open, onOpenChange, defaultType =
         date,
       });
 
-      if (feeApplies && cashOutFee > 0) {
-        await createTx.mutateAsync({
-          wallet_id: targetWalletId,
-          type: "expense",
-          amount: cashOutFee,
-          category: "MFS Fee",
-          note: `Cash-out fee ${Number(feeRate)}% on ৳${parsedAmount.toLocaleString()}`,
-          date,
-        });
-      }
-
       if (recurring) {
         // Parse the day from "yyyy-MM-dd" directly: new Date(date) is UTC and shifts days west of GMT.
         const dayOfMonth = Number(date.slice(8, 10));
@@ -207,7 +187,7 @@ export default function AddTransactionDrawer({ open, onOpenChange, defaultType =
   return (
     <>
       <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="sm:max-w-[480px] w-[95vw] max-h-[92vh] overflow-y-auto p-5 sm:p-6 bg-card border-border shadow-2xl rounded-2xl gap-4">
+      <DialogContent className="sm:max-w-[480px] w-[95vw] max-h-[92dvh] overflow-y-auto p-5 sm:p-6 bg-card border-border shadow-2xl rounded-2xl gap-4">
         <DialogHeader className="pr-6 text-left">
           <DialogTitle className="text-lg font-bold tracking-tight text-foreground flex items-center gap-2">
             <span>{type === "income" ? "Add Income" : "Add Expense"}</span>
@@ -368,40 +348,6 @@ export default function AddTransactionDrawer({ open, onOpenChange, defaultType =
             </div>
 
             <div className="space-y-1.5">
-              {type === "expense" && isMfsWallet(selectedWallet?.name) && (
-                <div className="mb-3 rounded-lg border border-border/50 p-3 space-y-2">
-                  <label className="flex items-center justify-between text-xs font-medium">
-                    <span>Include cash-out fee</span>
-                    <Switch checked={includeFee} onCheckedChange={setIncludeFee} aria-label="Include cash-out fee" />
-                  </label>
-                  {includeFee && (
-                    <div className="flex flex-wrap items-center gap-2 text-xs">
-                      {CASH_OUT_RATES.map((r) => (
-                        <button
-                          key={r}
-                          type="button"
-                          onClick={() => setFeeRate(String(r))}
-                          className={cn(
-                            "px-2 py-1 rounded-full border",
-                            Number(feeRate) === r ? "border-primary text-primary" : "border-border text-muted-foreground"
-                          )}
-                        >
-                          {r}%
-                        </button>
-                      ))}
-                      <Input
-                        type="number"
-                        step="0.01"
-                        value={feeRate}
-                        onChange={(e) => setFeeRate(e.target.value)}
-                        aria-label="Custom fee rate"
-                        className="h-7 w-20 text-xs"
-                      />
-                      <span className="text-muted-foreground">= ৳{cashOutFee.toLocaleString()} saved as "MFS Fee"</span>
-                    </div>
-                  )}
-                </div>
-              )}
               <Label className="text-xs font-medium text-muted-foreground">Note (optional)</Label>
               <Input
                 value={note}

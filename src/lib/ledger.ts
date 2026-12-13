@@ -1,3 +1,5 @@
+import { normalizeCategory } from "@/lib/category";
+
 /** Pure helpers for the /transactions ledger: filtering and RFC 4180 CSV export. */
 
 export interface LedgerRow {
@@ -28,7 +30,7 @@ export function filterLedger<T extends LedgerRow>(rows: T[] | null | undefined, 
     if (!f.includeReversed && t.is_reversed) return false;
     if (f.walletId && t.wallet_id !== f.walletId) return false;
     if (f.type && t.type !== f.type) return false;
-    if (f.category && t.category !== f.category) return false;
+    if (f.category && normalizeCategory(t.category) !== normalizeCategory(f.category)) return false;
     if (f.from && t.date < f.from) return false;
     if (f.to && t.date > f.to) return false;
     if (q) {

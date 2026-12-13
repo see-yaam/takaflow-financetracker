@@ -8,7 +8,10 @@ const config: CapacitorConfig = {
     androidScheme: "https",
   },
   plugins: {
-    // Mobile configurations
+    SystemBars: {
+      insetsHandling: "disable",
+      style: "DARK",
+    },
   },
 };
 

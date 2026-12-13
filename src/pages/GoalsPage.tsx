@@ -13,11 +13,9 @@ import { Switch } from "@/components/ui/switch";
 import { toast } from "sonner";
 import { mapSupabaseError } from "@/lib/supabaseErrors";
 import { motion, AnimatePresence } from "framer-motion";
-import { Plus, Trash2, Target } from "lucide-react";
+import { Plus, Trash2, Target, CheckCircle2, Sparkles } from "lucide-react";
 import { format } from "date-fns";
 import { sumIncomeExpense } from "@/lib/finance";
-
-const EMOJIS = ["🫙", "🏠", "✈️", "🚗", "📱", "🎓", "💍", "🎯", "💰", "🎮"];
 
 export default function GoalsPage() {
   const { user } = useAuth();
@@ -40,7 +38,6 @@ export default function GoalsPage() {
   const [title, setTitle] = useState("");
   const [target, setTarget] = useState("");
   const [deadline, setDeadline] = useState("");
-  const [emoji, setEmoji] = useState("🫙");
 
   const [addDialog, setAddDialog] = useState<string | null>(null);
   const [addAmount, setAddAmount] = useState("");
@@ -53,7 +50,7 @@ export default function GoalsPage() {
     setCreateStep(1);
     setHasOpening(null);
     setOpeningBalance("");
-    setTitle(""); setTarget(""); setDeadline(""); setEmoji("🫙");
+    setTitle(""); setTarget(""); setDeadline("");
   };
 
   const handleNextStep = () => {
@@ -72,7 +69,6 @@ export default function GoalsPage() {
         title: title.trim(),
         target_amount: parseFloat(target),
         deadline: deadline || undefined,
-        emoji,
         has_opening_balance: withOpening,
         opening_balance: opening,
       });
@@ -134,7 +130,9 @@ export default function GoalsPage() {
 
       {(!goals || goals.length === 0) && (
         <div className="vault-card p-8 text-center">
-          <p className="text-4xl mb-3">🫙</p>
+          <div className="h-12 w-12 rounded-2xl bg-accent/15 text-accent flex items-center justify-center mx-auto mb-3">
+            <Target className="h-6 w-6" />
+          </div>
           <p className="text-muted-foreground">No savings goals yet. Create one to start saving!</p>
         </div>
       )}
@@ -156,13 +154,17 @@ export default function GoalsPage() {
                 className={`vault-card p-5 relative overflow-hidden ${g.completed ? "border-primary/50" : ""}`}
               >
                 {confetti === g.id && (
-                  <div className="absolute inset-0 flex items-center justify-center text-6xl animate-bounce pointer-events-none z-10">
-                    🎉
+                  <div className="absolute inset-0 flex items-center justify-center pointer-events-none z-10">
+                    <div className="h-16 w-16 rounded-2xl bg-primary/20 text-primary flex items-center justify-center animate-bounce">
+                      <Sparkles className="h-8 w-8" />
+                    </div>
                   </div>
                 )}
                 <div className="flex items-start justify-between mb-3">
-                  <div className="flex items-center gap-2">
-                    <span className="text-2xl">{g.emoji || "🫙"}</span>
+                  <div className="flex items-center gap-2.5">
+                    <div className={`h-9 w-9 rounded-xl flex items-center justify-center shrink-0 ${g.completed ? "bg-primary/15 text-primary" : "bg-accent/15 text-accent"}`}>
+                      {g.completed ? <CheckCircle2 className="h-4 w-4" /> : <Target className="h-4 w-4" />}
+                    </div>
                     <div>
                       <p className="font-medium text-foreground">{g.title}</p>
                       {g.deadline && <p className="text-xs text-muted-foreground">Due: {format(new Date(g.deadline), "MMM d, yyyy")}</p>}
@@ -201,7 +203,9 @@ export default function GoalsPage() {
                 )}
 
                 {g.completed ? (
-                  <p className="text-sm font-medium text-primary flex items-center gap-1">✅ Goal completed!</p>
+                  <p className="text-sm font-medium text-primary flex items-center gap-1.5">
+                    <CheckCircle2 className="h-4 w-4" /> Goal completed!
+                  </p>
                 ) : (
                   <Button
                     onClick={() => { setAddDialog(g.id); setAddWallet(""); setDeductWallet(true); }}
@@ -227,17 +231,6 @@ export default function GoalsPage() {
           </DialogHeader>
           {createStep === 1 ? (
             <div className="space-y-4">
-              <div className="flex gap-2 flex-wrap">
-                {EMOJIS.map((e) => (
-                  <button
-                    key={e}
-                    onClick={() => setEmoji(e)}
-                    className={`text-2xl p-1 rounded-lg transition-colors ${emoji === e ? "bg-primary/20" : "hover:bg-muted"}`}
-                  >
-                    {e}
-                  </button>
-                ))}
-              </div>
               <div className="space-y-2">
                 <Label>Title</Label>
                 <Input value={title} onChange={(e) => setTitle(e.target.value)} placeholder="e.g. Emergency Fund" className="bg-secondary border-border" />

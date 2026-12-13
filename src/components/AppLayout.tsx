@@ -46,7 +46,7 @@ export default function AppLayout() {
   };
 
   return (
-    <div className="flex flex-col md:flex-row min-h-screen bg-background">
+    <div className="flex flex-col md:flex-row min-h-dvh bg-background">
       {/* Mobile Top Header */}
       <header className="md:hidden sticky top-0 z-40 bg-background/95 backdrop-blur-md border-b border-border/50 px-3 min-[400px]:px-4 pt-[env(safe-area-inset-top)] h-[calc(3.5rem+env(safe-area-inset-top))] flex items-center justify-between gap-2 w-full max-w-full min-w-0">
         <Link to="/dashboard" className="flex items-center gap-2 min-w-0 overflow-hidden">
@@ -184,7 +184,7 @@ export default function AppLayout() {
       </aside>
 
       {/* Main content */}
-      <main className="flex-1 flex flex-col min-h-screen pb-32 md:pb-8 min-w-0 max-w-full overflow-x-clip">
+      <main className="flex-1 flex flex-col min-h-dvh pb-32 md:pb-8 min-w-0 max-w-full overflow-x-clip">
         <div className="flex-1 p-3.5 sm:p-4 md:p-8 max-w-6xl w-full min-w-0 mx-auto">
           <Outlet />
         </div>

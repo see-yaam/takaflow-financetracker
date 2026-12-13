@@ -5,6 +5,7 @@ import { Label } from "@/components/ui/label";
 import CategoryPicker from "@/components/CategoryPicker";
 import { toast } from "sonner";
 import { mapSupabaseError } from "@/lib/supabaseErrors";
+import { normalizeCategory } from "@/lib/category";
 import { useUpdateTransactionCategory } from "@/hooks/useTransactions";
 
 interface Props {
@@ -15,21 +16,22 @@ interface Props {
 }
 
 export default function EditCategoryDialog({ open, onOpenChange, transactionId, currentCategory }: Props) {
-  const [value, setValue] = useState(currentCategory);
+  const [value, setValue] = useState(normalizeCategory(currentCategory));
   const update = useUpdateTransactionCategory();
 
   useEffect(() => {
-    if (open) setValue(currentCategory);
+    if (open) setValue(normalizeCategory(currentCategory));
   }, [open, currentCategory]);
 
   const handleSave = async () => {
     if (!transactionId) return;
-    if (!value.trim()) {
+    const normalized = normalizeCategory(value);
+    if (!normalized) {
       toast.error("Please enter a category");
       return;
     }
     try {
-      await update.mutateAsync({ id: transactionId, category: value });
+      await update.mutateAsync({ id: transactionId, category: normalized });
       toast.success("Category updated");
       onOpenChange(false);
     } catch (e) {

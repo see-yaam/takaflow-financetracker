@@ -23,7 +23,7 @@ describe("quick-log presets", () => {
   it("defaults to Rickshaw/Chai/Lunch and persists edits", () => {
     expect(loadPresets()).toEqual(DEFAULT_PRESETS);
     savePresets([{ id: "x", label: "Bus", amount: 25, category: "Transport" }]);
-    expect(loadPresets()).toEqual([{ id: "x", label: "Bus", amount: 25, category: "Transport" }]);
+    expect(loadPresets()).toEqual([{ id: "x", label: "Bus", amount: 25, category: "TRANSPORT" }]);
   });
   it("drops invalid presets and falls back to defaults when empty", () => {
     expect(sanitizePresets([{ label: "", amount: 5, category: "x" }, { label: "Tea", amount: -1, category: "x" }])).toEqual(DEFAULT_PRESETS);

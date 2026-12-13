@@ -1,3 +1,4 @@
+import { Link } from "react-router-dom";
 import { budgetRunwayDays, safeDailyAllowance } from "@/lib/finance";
 import { formatMoney } from "@/lib/utils";
 
@@ -30,7 +31,18 @@ export default function AllowanceCard({ budget, spent, totalBalance }: Props) {
             </p>
           </>
         ) : (
-          <p className="text-[11px] sm:text-xs text-muted-foreground leading-snug break-words">Set a monthly budget in Goals to see this.</p>
+          <div className="space-y-1.5">
+            <p className="text-[11px] sm:text-xs text-muted-foreground leading-snug break-words">
+              Set a monthly budget in Goals to see this.
+            </p>
+            <Link
+              to="/goals?setBudget=1"
+              className="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg bg-primary/15 hover:bg-primary/25 border border-primary/25 text-primary text-[11px] sm:text-xs font-semibold transition-all active:scale-95"
+            >
+              <span>Set Monthly Budget</span>
+              <span aria-hidden="true">→</span>
+            </Link>
+          </div>
         )}
       </div>
       <div className="min-w-0">

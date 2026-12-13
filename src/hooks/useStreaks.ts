@@ -6,7 +6,7 @@ import { format, subDays, differenceInCalendarDays, startOfMonth, endOfMonth, ea
 export interface Badge {
   id: string;
   name: string;
-  emoji: string;
+  icon: "footprints" | "flame" | "crown" | "shield";
   description: string;
   earned: boolean;
 }
@@ -59,28 +59,28 @@ function getDefaultBadges(loggedEveryDay: boolean, streak: number, totalTx: numb
     {
       id: "first-step",
       name: "First Step",
-      emoji: "👣",
+      icon: "footprints",
       description: "Logged first transaction",
       earned: totalTx > 0,
     },
     {
       id: "week-warrior",
       name: "Week Warrior",
-      emoji: "⚔️",
+      icon: "flame",
       description: "7 day logging streak",
       earned: streak >= 7,
     },
     {
       id: "monthly-master",
       name: "Monthly Master",
-      emoji: "👑",
+      icon: "crown",
       description: "Logged every day this month",
       earned: loggedEveryDay,
     },
     {
       id: "saving-hero",
       name: "Saving Hero",
-      emoji: "🦸",
+      icon: "shield",
       description: "Saved 20%+ of income this month",
       earned: savingsRate >= 20,
     },
